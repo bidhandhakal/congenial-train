@@ -1,7 +1,7 @@
 // Front of house: title page, casting, ledger, deeds, bestiary, settings, how to survive; plus pause and the last page of every run.
 import { h, setText, fmtNum, fmtTime } from './dom.js';
 import { icon, portrait, thing, rarityColor } from './icons.js';
-import { button, charFacts, runFacts, loadout, damageReport, settingsForm, wood, roman, nameOf } from './parts.js';
+import { button, supportLink, charFacts, runFacts, loadout, damageReport, settingsForm, wood, roman, nameOf } from './parts.js';
 import { SHOP, SHOP_RANKS, shopCost, QUESTS } from './save.js';
 import { drawLogo } from './menuscene.js';
 import { CHARACTERS, WEAPONS, TOMES, ITEMS, ENEMIES, BOSSES, RARITIES, STAGES } from '../data/ids.js';
@@ -21,7 +21,7 @@ export function createMenus(U) {
   function main() {
     const last = CHARACTERS[D().lastChar], n = meta.claimable(), rec = D().rec, b = (i, l, f, note, badge) => h('button', { type: 'button', style: { '--i': i }, onclick: () => { sfx(i ? 'page' : 'pick'); f(); }, onpointerenter: (e) => { if (e.pointerType === 'mouse') sfx('hover'); } }, h('span', l), note && h('small', note), badge ? h('span.badge', badge) : null);
     logo ||= drawLogo();
-    mount('main', h('div.screen', bank(), h('div.logo', { role: 'img', 'aria-label': 'Megaclonk' }, logo), h('div.toc.shd', b(0, 'Play', select, `${last.name}, ${last.title.toLowerCase()}`), b(1, 'Ledger', shop, 'spend silver'), b(2, 'Deeds', quests, n ? '' : `${QUESTS.filter(q => D().quests[q.id]).length} of ${QUESTS.length}`, n), b(3, 'Bestiary', () => codex(), ''), b(4, 'How to survive', how, ''), b(5, 'Settings', settings, '')), h('div.quip.shd', rec.stage ? h('div', `Furthest: ${STAGES[Math.min(2, rec.stage - 1)].name}`) : null, QUIPS[Math.random() * QUIPS.length | 0], !U.save.persistent && h('div', 'Saving is blocked here. Everything ends with this tab.'))), (e) => { if (e.code === 'Enter' && !(document.activeElement?.closest?.('button'))) { sfx('pick'); select(); return true; } });
+    mount('main', h('div.screen', bank(), h('div.logo', { role: 'img', 'aria-label': 'Megaclonk' }, logo), h('div.toc.shd', b(0, 'Play', select, `${last.name}, ${last.title.toLowerCase()}`), b(1, 'Ledger', shop, 'spend silver'), b(2, 'Deeds', quests, n ? '' : `${QUESTS.filter(q => D().quests[q.id]).length} of ${QUESTS.length}`, n), b(3, 'Bestiary', () => codex(), ''), b(4, 'How to survive', how, ''), b(5, 'Settings', settings, '')), h('div.quip.shd', rec.stage ? h('div', `Furthest: ${STAGES[Math.min(2, rec.stage - 1)].name}`) : null, QUIPS[Math.random() * QUIPS.length | 0], !U.save.persistent && h('div', 'Saving is blocked here. Everything ends with this tab.')), supportLink(U)), (e) => { if (e.code === 'Enter' && !(document.activeElement?.closest?.('button,a'))) { sfx('pick'); select(); return true; } });
   }
 
   function select() {
@@ -83,14 +83,14 @@ export function createMenus(U) {
     } else best.push(h('div', 'Three kings dead in ', h('b', fmtTime(run.time)), '.'), run._newTier ? h('div', h('b', Tn(run._newTier)), ' is now open. It is exactly what it sounds like.') : h('div', 'Nobody will believe you.'));
     const go = (f) => () => { if (end?._gone) return; end._gone = true; sfx('begin'); f(); }, retry = go(() => game.startRun({ charId: run.charId, tier: run.tier })), menu = go(() => game.toMenu()), num = h('b', '0'), stat = (v, l) => h('div', h('b', v), l);
     end = h('div.modal.end', h('div.endp.paper', h('div', victory ? wood('character', run.charId) : c?.kind ? wood(c.kind, c.id) : wood(null, 'death'), h('div.payout', icon('silver'), num, h('span', 'silver', h('br'), h('i', `${fmtNum(D().silver)} in all`)))),
-      h('div', h('h1', victory ? 'You lived' : `Slain by ${c ? c.article + c.name : 'causes unknown'}`), h('div.ln', victory ? `${run.char.name} walks home. The lantern is still lit.` : c?.how ? `Its ${c.how.toLowerCase()} found you on ${Tn(run.tier)}.` : `${run.char.name}, on ${Tn(run.tier)}.`), h('div.bestl', best), h('div.est', stat(fmtTime(run.time), 'alive'), stat(run.level, 'level'), stat(fmtNum(run.kills), 'killed'), stat(run._perfects || 0, 'perfect dodges'), stat(run.chests || 0, 'chests'), stat(fmtNum(run.damageTaken || 0), 'damage taken')), damageReport(run, U.compact ? 3 : 4), h('div.row', btn('Again', { cls: 'red', key: 'R', onclick: retry, snd: '' }), btn('Menu', { cls: 'plain', key: 'Esc', onclick: menu, snd: '' })))));
+      h('div', h('h1', victory ? 'You lived' : `Slain by ${c ? c.article + c.name : 'causes unknown'}`), h('div.ln', victory ? `${run.char.name} walks home. The lantern is still lit.` : c?.how ? `Its ${c.how.toLowerCase()} found you on ${Tn(run.tier)}.` : `${run.char.name}, on ${Tn(run.tier)}.`), h('div.bestl', best), h('div.est', stat(fmtTime(run.time), 'alive'), stat(run.level, 'level'), stat(fmtNum(run.kills), 'killed'), stat(run._perfects || 0, 'perfect dodges'), stat(run.chests || 0, 'chests'), stat(fmtNum(run.damageTaken || 0), 'damage taken')), damageReport(run, U.compact ? 3 : 4), h('div.row', btn('Again', { cls: 'red', key: 'R', onclick: retry, snd: '' }), btn('Menu', { cls: 'plain', key: 'Esc', onclick: menu, snd: '' }), supportLink(U)))));
     root.insertBefore(end, U.topLayer); let t = -0.25, shown = 0, tk = 0; end._t = 0; end._retry = retry; end._menu = menu;
     endTick = (dt) => { end._t += dt; t += dt; if (t > 0 && shown < earned) { shown = Math.min(earned, Math.ceil(earned * Math.min(1, t / 0.8))); setText(num, fmtNum(shown)); if ((tk -= dt) < 0) { tk = 0.05; sfx('count', { pitch: 0.8 + t * 0.4 }); } if (shown >= earned) sfx('stamp'); } };
   }
   function clearEnd() { end?.remove(); end = null; endTick = null; }
   return {
     main, select, shop, quests, codex, settings, how, clear, showPause, hidePause, showRunEnd, clearEnd, get name() { return name; }, get paused() { return !!pause; }, get ended() { return !!end; }, get open() { return !!cur; }, syncBank,
-    key(e) { if (pause) { if (e.code === 'Escape' || e.code === 'KeyP') { sfx('click'); game.resume(); return true; } return false; } if (end) { if (e.code === 'KeyR') { end._retry(); return true; } if (end._t < 0.4) return e.code !== 'Tab'; if (e.code === 'Enter') { end._retry(); return true; } if (e.code === 'Escape') { end._menu(); return true; } return false; } return keyFn?.(e) || false; },
+    key(e) { if (pause) { if (e.code === 'Escape' || e.code === 'KeyP') { sfx('click'); game.resume(); return true; } return false; } if (end) { if (e.code === 'KeyR') { end._retry(); return true; } if (end._t < 0.4) return e.code !== 'Tab'; if (e.code === 'Enter') { if (document.activeElement?.closest?.('a')) return false; end._retry(); return true; } if (e.code === 'Escape') { end._menu(); return true; } return false; } return keyFn?.(e) || false; },
     tick(dt) { endTick?.(dt); },
   };
 }

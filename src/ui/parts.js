@@ -18,6 +18,11 @@ export function culprit(src, move) {
 export function button(U, label, { cls = '', ic, onclick, key, snd = 'click', disabled } = {}) {
   return h('button.btn' + (cls ? '.' + cls.split(' ').join('.') : ''), { type: 'button', disabled, onclick: (e) => { U.sfx(snd); onclick?.(e); }, onpointerenter: (e) => { if (e.pointerType === 'mouse') U.sfx('hover'); } }, ic && icon(ic, '', true), h('span', label), key && h('span.key', key));
 }
+// Support link. Shown on the menu and the end screen only, never while playing.
+export const SUPPORT_URL = 'https://buymemomo.com/hibidhaan';
+export function supportLink(U) {
+  return h('a.momo', { href: SUPPORT_URL, target: '_blank', rel: 'noopener noreferrer', title: 'Opens buymemomo.com in a new tab', onclick: (e) => { U.sfx('click'); e.currentTarget.blur(); }, onpointerenter: (e) => { if (e.pointerType === 'mouse') U.sfx('hover'); } }, icon('momo', '', true), h('span', 'Support Megaclonk'));
+}
 export const wood = (kind, id, now = true) => h('div.wood', kind ? portrait(kind, id, '', now) : icon(id || 'death'));
 const vs = (k, v) => { const b = STAT_DEFS[k].base, f = STAT_DEFS[k].fmt, d = v - b; if (Math.abs(d) < 1e-4) return ['', 0]; const bad = k === 'difficulty' ? 0 : Math.sign(d); return [(d > 0 ? '+' : '\u2212') + (f === '%' ? Math.round(Math.abs(d) * 100) + '%' : b > 0 && k !== 'pickupRange' && k !== 'regen' ? Math.round(Math.abs(d) / b * 100) + '%' : +Math.abs(d).toFixed(1)), bad]; };
 const rows = (list) => list.map(([k, v]) => { const [n, d] = vs(k, v); return h('div.fr' + (d > 0 ? '.up' : d < 0 ? '.dn' : ''), icon('stat:' + k), h('span', STAT_DEFS[k].name), h('b', formatStat(k, v)), h('em', n)); });
