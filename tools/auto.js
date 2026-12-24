@@ -1,0 +1,1 @@
+(()=>{const g=__game,u=g.ui;window.__real={o:u.showOffers,i:u.showItem,s:u.showShop,c:u.showChoice};u.showOffers=async s=>{let b=0;const own=s.offers.findIndex(o=>o.kind==='weapon');b=own>=0?own:0;s.choose(b)};u.showItem=async()=>{};u.showShop=async()=>{};u.showChoice=async()=>0;})();
