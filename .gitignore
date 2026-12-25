@@ -5,3 +5,5 @@ shots/
 # only the finished game is kept from dist; rebuild it with tools/build.mjs
 dist/*
 !dist/MEGACLONK.html
+# rendered trailer; rebuild it with tools/trailer
+video/

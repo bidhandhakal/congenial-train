@@ -1,0 +1,20 @@
+// node tools/trailer/layers.mjs titles <part> <parts> | node tools/trailer/layers.mjs audio
+import { spawn } from 'child_process'; import fs from 'fs'; import os from 'os'; import path from 'path'; import { pathToFileURL } from 'url'; import * as esbuild from 'esbuild';
+const [mode, part = 0, parts = 1] = process.argv.slice(2), sleep = (ms) => new Promise(r => setTimeout(r, ms)), out = path.resolve('shots/tr'), src = mode === 'titles' ? 'titles' : 'score';
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'clonklay-')), r = await esbuild.build({ entryPoints: [`tools/trailer/${src}.js`], bundle: true, write: false, format: 'iife', loader: { '.css': 'text' } }), html = path.join(dir, 'p.html'); fs.writeFileSync(html, '<!DOCTYPE html><meta charset=utf-8><body><script>' + r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script') + '</script>');
+const END = +fs.readFileSync('tools/trailer/edl.js', 'utf8').match(/END = ([\d.]+)/)[1], N = Math.round(END * 60);
+const p = spawn('/Applications/Brave Browser.app/Contents/MacOS/Brave Browser', ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + path.join(dir, 'u'), '--no-first-run', '--mute-audio', '--hide-scrollbars', 'about:blank'], { stdio: 'ignore' }), end = (c) => { p.kill('SIGKILL'); setTimeout(() => { fs.rmSync(dir, { recursive: true, force: true }); process.exit(c); }, 300); }; setTimeout(() => { console.log('TIMEOUT'); end(2); }, 400000);
+const f = path.join(dir, 'u/DevToolsActivePort'); while (!fs.existsSync(f)) await sleep(100); await sleep(200);
+const t = (await (await fetch(`http://127.0.0.1:${fs.readFileSync(f, 'utf8').split('\n')[0]}/json`)).json()).find(x => x.type === 'page'), ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise(r => ws.onopen = r); let id = 0; const pend = new Map();
+ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id) { pend.get(d.id)?.(d); pend.delete(d.id); } else if (d.method === 'Runtime.exceptionThrown') console.log('EXC', d.params.exceptionDetails.exception?.description?.slice(0, 400)); };
+const send = (method, params = {}) => new Promise(r => { pend.set(++id, r); ws.send(JSON.stringify({ id, method, params })); }), ev = async (x) => { const r = await send('Runtime.evaluate', { expression: x, awaitPromise: true, returnByValue: true, replMode: true }); if (r.result?.exceptionDetails) { console.log(r.result.exceptionDetails.exception?.description); end(1); await sleep(1e4); } return r.result.result.value; };
+await send('Runtime.enable'); await send('Page.enable'); await send('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false }); await send('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } });
+await send('Page.navigate', { url: pathToFileURL(html).href }); for (let i = 0; i < 100 && !(await ev('!!window.__ready')); i++) await sleep(100); const t0 = Date.now();
+if (mode === 'titles') {
+  fs.mkdirSync(out + '/titles', { recursive: true }); const shot = async (o) => { const s = await send('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true }); fs.writeFileSync(o, Buffer.from(s.result.data, 'base64')); }, blank = `${out}/blank${part}.png`; await ev('__title(-1)'); await shot(blank); let n = 0;
+  for (let i = Math.floor(N * part / parts); i < Math.floor(N * (+part + 1) / parts); i++) { const o = `${out}/titles/${String(i + 1).padStart(5, '0')}.png`; fs.rmSync(o, { force: true }); if (await ev(`__title(${i / 60})`)) { await shot(o); n++; } else fs.linkSync(blank, o); } console.log('titles', part, n);
+} else {
+  const logs = {}; for (const d of fs.readdirSync(out)) if (fs.existsSync(`${out}/${d}/sfx.json`)) logs[d] = JSON.parse(fs.readFileSync(`${out}/${d}/sfx.json`));
+  if (part !== 'sfx') fs.writeFileSync(out + '/music.wav', Buffer.from(await ev('await renderMusic()'), 'base64')); if (part !== 'music') { const [n, m, w] = await ev(`await renderSfx(${JSON.stringify(logs)})`); console.log('sfx', n, 'of', m); fs.writeFileSync(out + '/sfx.wav', Buffer.from(w, 'base64')); }
+}
+console.log(mode, part, ((Date.now() - t0) / 1000).toFixed(1) + 's'); end(0);
