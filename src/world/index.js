@@ -6,6 +6,7 @@ import { Terrain, W, EXT, CELL, CELLS, INV, EDGE } from './terrain.js';
 import { Colliders } from './colliders.js';
 import { propMaterial, terrainMaterial, terrainArray } from './materials.js';
 import { Props } from './props.js';
+import { Topple } from './topple.js';
 import { SITES, bridge, palette } from './structures.js';
 import { Sky } from './sky.js';
 import { Batch, Beacons, Rings } from './batch.js';
@@ -58,27 +59,29 @@ export function createWorld(game, { biome = 0, seed = 1, stageIndex = 0 } = {}) 
   const keep = (x, z, r, solid) => { for (const o of reserved) if ((o.x - x) ** 2 + (o.z - z) ** 2 < (o.r + r) ** 2) return false; for (const p of placed) { const d = Math.hypot(p.x - x, p.z - z); if (d < p.r * (solid ? 1.05 : 0.9) + (solid ? r : 0)) { if (solid || !col.free(x, z, r) || p.bridge) return false; } } return true; };
   const props = new Props(T, col, biome, rng, U, root, keep, [...placed, ...spots.charge, ...spots.merchant]);
   const beacons = new Beacons(U, 220), rings = new Rings(U, 96), w = { liquidLevel: L, half: 110, biome, spawn: new THREE.Vector3(0, T.at(0, 0), 0), arena: { x: A.x, z: A.z, r: A.r, y: A.y }, minimap: null, interactables: [], nearest: null, stageIndex, terrainH: (x, z) => T.at(x, z) };
-  const inter = new Interactables(game, w, biome, batch, beacons, rings, spots, U, root); w.interactables = inter.list; const haz = new Hazards(game, T, biome, stageIndex, batch, beacons, rings, hz); w.hazardAt = (x, z) => haz.at(x, z); w.hazards = haz.list;  let shared; for (const h of props.halos) { beacons.add(1, h.x, h.y, h.z, h.r, 0, h.c, 0.55); shared = rings.add((x, z) => T.at(x, z), h.x, h.z, h.g, h.c, 1, 0.05, 14, 3, shared); } batch.build(root); rings.build(root); root.add(beacons.mesh); col.bake(); inter.col = col; inter.gateC = gateC.map(c => { const i = col.list.indexOf(c); return [i, col.TOP[i], col.BOT[i]]; }); inter.start(); w.minimap = drawMinimap(T, col, B, 110); game.scene.add(root);
+  const inter = new Interactables(game, w, biome, batch, beacons, rings, spots, U, root); w.interactables = inter.list; const haz = new Hazards(game, T, biome, stageIndex, batch, beacons, rings, hz); w.hazardAt = (x, z) => haz.at(x, z); w.hazards = haz.list;  let shared; for (const h of props.halos) { h.id = beacons.add(1, h.x, h.y, h.z, h.r, 0, h.c, 0.55); shared = rings.add((x, z) => T.at(x, z), h.x, h.z, h.g, h.c, 1, 0.05, 14, 3, shared); } batch.build(root); rings.build(root); root.add(beacons.mesh); col.bake(); col.list.forEach((c, i) => { c.i = i; }); const topple = new Topple(game, T, col, props, beacons); inter.col = col; inter.gateC = gateC.map(c => { const i = col.list.indexOf(c); return [i, col.TOP[i], col.BOT[i]]; }); inter.start(); w.minimap = drawMinimap(T, col, B, 110); game.scene.add(root);
   // ---- queries
   const H = T.H, diag = T.diag, WS = col.WS, g2 = { x: 0, z: 0 }, tmpN = new THREE.Vector3(), LIM = CELLS - 0.001;
   w.groundAt = (x, z, y = Infinity) => {
     let fx = (x + EXT) * INV, fz = (z + EXT) * INV; if (!(fx > 0)) fx = 0; else if (fx > LIM) fx = LIM; if (!(fz > 0)) fz = 0; else if (fz > LIM) fz = LIM; const ix = fx | 0, iz = fz | 0, u = fx - ix, v = fz - iz, i = iz * W + ix; let h;
     if (diag[iz * CELLS + ix]) { const a = H[i], d = H[i + W + 1]; if (u >= v) { const b = H[i + 1]; h = a + (b - a) * u + (d - b) * v; } else { const c = H[i + W]; h = a + (d - c) * u + (c - a) * v; } } else { const b = H[i + 1], c = H[i + W]; if (u + v <= 1) { const a = H[i]; h = a + (b - a) * u + (c - a) * v; } else { const d = H[i + W + 1]; h = d + (c - d) * (1 - u) + (b - d) * (1 - v); } }
-    if (x > -130 && x < 130 && z > -130 && z < 130) { const c = ((z + 132) / 4 | 0) * 66 + ((x + 132) / 4 | 0); if (WS[c + 1] !== WS[c]) { const t = col.top(x, z, y + 0.6); if (t > h) h = t; } } return h; };
+    if (x > -130 && x < 130 && z > -130 && z < 130) { const c = ((z + 132) / 4 | 0) * 66 + ((x + 132) / 4 | 0); if (WS[c + 1] !== WS[c] || col.dy[c]) { const t = col.top(x, z, y + 0.6); if (t > h) h = t; } } return h; };
   w.normalAt = (x, z, out = tmpN, y) => { if (y !== undefined && col.slope(x, z, y, g2)) return out.set(-g2.x, 1, -g2.z).normalize(); T.grad(x, z, g2); return out.set(-g2.x, 1, -g2.z).normalize(); };
   // opts-free signature from the contract; the player is stopped by cliffs, monsters scramble up them
   w.collide = (pos, radius, height = 1.7) => {
     let hit = col.push(pos, radius, height); const b = EDGE - radius; if (pos.x > b) { pos.x = b; hit = true; } else if (pos.x < -b) { pos.x = -b; hit = true; } if (pos.z > b) { pos.z = b; hit = true; } else if (pos.z < -b) { pos.z = -b; hit = true; }
     if (pos === game.actors?.player.pos) for (let k = 0; k < 3; k++) { const h = T.at(pos.x, pos.z), dh = h - pos.y; if (dh < 0.03) break; T.grad(pos.x, pos.z, g2); const g = Math.hypot(g2.x, g2.z); if (g < 1.2) break; const ux = g2.x / g, uz = g2.z / g; if (T.at(pos.x + ux * 1.4, pos.z + uz * 1.4) < pos.y + 0.75) break; const s = Math.min(0.8, dh / g + 0.02); pos.x -= ux * s; pos.z -= uz * s; hit = true; }
     return hit; };
+  // whatever pos last bumped into leans a little further
+  w.shove = (dx, dz, power) => { if (col.last >= 0) topple.shove(col.last, dx, dz, power); }; w.quake = (x, z, r, power, rate) => topple.quake(x, z, r, power, rate);
   w.cameraClear = (from, to) => { const dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz), n = Math.max(1, Math.ceil(d / 0.45)); for (let i = 1; i <= n; i++) { const t = i / n, x = from.x + dx * t, y = from.y + dy * t, z = from.z + dz * t; if (T.at(x, z) > y - 0.25 || (x > -130 && x < 130 && z > -130 && z < 130 && col.inside(x, y, z))) return Math.max(0, (i - 1) / n); } return 1; };
   w.randomPoint = (r = game.rng, min = 10) => { let x = 0, z = 0; for (let i = 0; i < 80; i++) { x = (r() - 0.5) * 190; z = (r() - 0.5) * 190; if (x * x + z * z < min * min || !T.reach(x, z) || T.at(x, z) < L + 0.3 || T.slopeAt(x, z) > 0.5) continue; const c = ((z + 132) / 4 | 0) * 66 + ((x + 132) / 4 | 0); if (col.SS[c + 1] !== col.SS[c] && (tmpP.set(x, T.at(x, z), z), col.push(tmpP, 0.8, 2))) continue; break; } return new THREE.Vector3(x, T.at(x, z), z); }; const tmpP = new THREE.Vector3();
   w.interact = () => inter.interact(); w.reachable = (x, z) => T.reach(x, z); w.liquidLevel = L;
   const sz = new THREE.Vector2(), eu = new THREE.Euler();
   const poseAnims = (t) => { for (const a of anims) { eu.set(0, a.yaw + (a.axis === 'y' ? t * a.speed : 0), a.axis === 'z' ? (a.swing ? Math.sin(t * 1.1 + a.at.x) * a.swing : t * a.speed) : 0, 'YXZ'); m4.compose(tmpP.set(a.at.x, a.at.y + (a.bob ? Math.sin(t * 1.3) * a.bob : 0), a.at.z), q.setFromEuler(eu), ONE); batch.set(a.id, m4); } };
-  w.update = (dt) => { if (w.disposed) return; const pl = game.actors.player, P = pl.pos; U.uT.value += dt; U.uPl.value.copy(P); poseAnims(U.uT.value); props.update(P.x, P.z); sky.update(P); game.renderer.getDrawingBufferSize(sz); sky.pm.uniforms.uH.value = sz.y;
+  w.update = (dt) => { if (w.disposed) return; const pl = game.actors.player, P = pl.pos; U.uT.value += dt; U.uPl.value.copy(P); poseAnims(U.uT.value); topple.update(dt); props.update(P.x, P.z); sky.update(P); game.renderer.getDrawingBufferSize(sz); sky.pm.uniforms.uH.value = sz.y;
     haz.update(dt); if (w.disposed) return;
     inter.update(dt); };
   w.dispose = () => { if (w.disposed) return; w.disposed = true; w.nearest = null; inter.dispose(); game.scene.remove(root); for (const c of T.chunks) c.geometry.dispose(); tm.dispose(); tex.dispose(); batch.dispose(); beacons.dispose(); rings.dispose(); props.dispose(); sky.dispose(); };
-  const p0 = game.actors?.player?.pos; w.update.call && (U.uPl.value.copy(w.spawn), poseAnims(0), props.update(0, 0), sky.update(w.spawn)); w.loadMs = performance.now() - t0; w.debug = { uPl: U.uPl.value, T, col, props, batch, sky, inter, haz, covers, spots, placed, root }; return w;
+  const p0 = game.actors?.player?.pos; w.update.call && (U.uPl.value.copy(w.spawn), poseAnims(0), props.update(0, 0), sky.update(w.spawn)); w.loadMs = performance.now() - t0; w.debug = { topple, uPl: U.uPl.value, T, col, props, batch, sky, inter, haz, covers, spots, placed, root }; return w;
 }

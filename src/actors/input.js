@@ -27,7 +27,7 @@ export function createInput(game, rig) {
     if (now) { hadLock = true; lockFailed = false; input.locked = true; if (!active()) document.exitPointerLock?.(); return; }
     if (!input.locked) return;
     input.locked = false; lockLostAt = performance.now(); lockFailed = true;
-    if (hadLock && active()) game.pause();
+    const C = game.actors?.cinema; if (hadLock && active() && !C?.on && !(performance.now() - (C?.skippedAt || -1e4) < 600)) game.pause(); // Esc also skips the opening
   });
   input.onResume = () => { input.jumpBuf = input.slideBuf = 0; input.jumpEdge = input.slideEdge = false; edgeX = edgeY = 0; lock(); };
 

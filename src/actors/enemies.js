@@ -24,7 +24,7 @@ export function createEnemies(game, scale, hazards, shots) {
 
   // --- pool -----------------------------------------------------------------
   const make = () => ({ id: 0, type: '', def: null, pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, hp: 1, maxHp: 1, radius: 0.5, height: 1, scale: 1, elite: false, boss: false, alive: false, status: {}, _st: { burn: { t: 0, power: 0 }, freeze: { t: 0, power: 0 }, slow: { t: 0, power: 0 }, poison: { t: 0, power: 0 } },
-    dmg: 1, speed: 1, mass: 1, trait: '', ext: false, age: 0, phase: 0, flash: 0, kx: 0, kz: 0, vy: 0, air: false, climb: 0, atkCd: 0, state: 0, st: 0, cd: 0, dx: 0, dz: 0, off: 0, side: 1, sideT: 0, chkT: 0, cx: 0, cz: 0, tick: 0, dieT: 0, freedAt: -99, wob: 0, slow: 1, still: false, art: null, squash: 1, mult: 1, custom: null, affixes: null, ward: false, wardOff: 0, atk: null, hits: 0, struck: false, flare: 0, stg: 0, kicked: -1, sumT: 0, hopT: 0, wind: 1, filter: null, lethal: null, rush: 1, quick: 1, tx: 0, tz: 0, small: 1 });
+    dmg: 1, speed: 1, mass: 1, trait: '', ext: false, age: 0, phase: 0, flash: 0, kx: 0, kz: 0, vy: 0, air: false, climb: 0, atkCd: 0, state: 0, st: 0, cd: 0, dx: 0, dz: 0, off: 0, side: 1, sideT: 0, chkT: 0, cx: 0, cz: 0, tick: 0, dieT: 0, freedAt: -99, wob: 0, slow: 1, still: false, art: null, squash: 1, mult: 1, custom: null, affixes: null, ward: false, wardOff: 0, atk: null, hits: 0, struck: false, flare: 0, stg: 0, kicked: -1, sumT: 0, hopT: 0, wind: 1, filter: null, lethal: null, rush: 1, quick: 1, tx: 0, tz: 0, small: 1, sup: 0, supT: 0, lvl: 0, under: null, clT: 0 });
   function get(ext) { if (!ext && freeQ.length && game.time - freeQ[0].freedAt > REUSE) return freeQ.shift(); return make(); }
 
   const api = {
@@ -71,7 +71,7 @@ export function createEnemies(game, scale, hazards, shots) {
     const elite = !!o.elite; e.id = ++id; e.type = type; e.def = d; e.ext = ext; e.trait = d.trait; e.elite = elite; e.boss = false; e.alive = true; e.immune = 0; e.shieldMul = 0; e.custom = null; e.art = null;
     const A = e.atk = ATTACKS[type]; e.scale = (elite ? 1.7 : 0.94 + Math.random() * 0.14) * (o.scale || 1); e.radius = d.radius * (elite ? 1.7 : 1) * (o.scale || 1); e.height = d.height * e.scale;
     e.hp = e.maxHp = d.hp * scale.hp * (elite ? 13 : 1) * (o.hpMul || 1); e.dmg = A.dmg * scale.dmg * (elite ? 1.4 : 1) * (o.dmgMul || 1); e.speed = d.speed * scale.speed * (elite ? 1.02 : 0.92 + Math.random() * 0.18) * (o.speedMul || 1);
-    e.mass = (d.trait === 'tank' ? 4 : d.trait === 'fast' ? 0.85 : 1) * (elite ? 4 : 1); e.vel.set(0, 0, 0); e.age = 0; e.phase = Math.random() * 10; e.flash = 0; e.kx = e.kz = e.vy = 0; e.air = false; e.climb = 0; e.atkCd = 0.2; e.state = 0; e.st = 0; e.cd = 0.4 + Math.random() * 1.2; e.off = (Math.random() - 0.5) * 2; e.side = Math.random() < 0.5 ? -1 : 1; e.sideT = 0; e.chkT = 0.6 + Math.random() * 0.5; e.tick = 0; e.wob = Math.random() * TAU; e.slow = 1; e.still = false; e.squash = 1; e.dieT = 0; e.mult = o.xpMul || 1; e.keep = !!o.keep; e.affixes = null; e.ward = false; e.wardOff = 0; e.flare = 0; e.stg = 0; e.kicked = -1; e.struck = false; e.hits = 0; e.rush = 0.8 + Math.random() * 0.5; e.quick = 1; e.sumT = 4; e.filter = e.lethal = null; e.small = o.scale || 1;
+    e.mass = (d.trait === 'tank' ? 4 : d.trait === 'fast' ? 0.85 : 1) * (elite ? 4 : 1); e.vel.set(0, 0, 0); e.age = 0; e.phase = Math.random() * 10; e.flash = 0; e.kx = e.kz = e.vy = 0; e.air = false; e.climb = 0; e.atkCd = 0.2; e.state = 0; e.st = 0; e.cd = 0.4 + Math.random() * 1.2; e.off = (Math.random() - 0.5) * 2; e.side = Math.random() < 0.5 ? -1 : 1; e.sideT = 0; e.chkT = 0.6 + Math.random() * 0.5; e.tick = 0; e.wob = Math.random() * TAU; e.slow = 1; e.still = false; e.squash = 1; e.dieT = 0; e.mult = o.xpMul || 1; e.keep = !!o.keep; e.affixes = null; e.ward = false; e.wardOff = 0; e.flare = 0; e.stg = 0; e.kicked = -1; e.struck = false; e.hits = 0; e.rush = 0.8 + Math.random() * 0.5; e.quick = 1; e.sumT = 4; e.filter = e.lethal = null; e.small = o.scale || 1; e.supT = 0; e.lvl = 0; e.under = null; e.clT = 0;
     if (o.affixes || (elite && api.rollAffixes)) affix(e, o.affixes || api.rollAffixes());
     for (const k of STATUS) { e._st[k].t = 0; e._st[k].power = 0; e.status[k] = undefined; }
   }
@@ -161,12 +161,15 @@ export function createEnemies(game, scale, hazards, shots) {
     const l = Math.hypot(wx, wz) || 1, r = e.state === 2 ? 1 : damp(8, dt); e.vel.x += (wx / l * s - e.vel.x) * r; e.vel.z += (wz / l * s - e.vel.z) * r;
   }
   function slamWave(h) { slamFx(h); hazards.wave({ x: h.x, z: h.z, y: h.y + 1, r0: h.r * 0.7, r1: h.r + 8, speed: 11, dmg: h.dmg * 0.5, src: h.src, height: 0.85, width: 1.3, tag: 'wave' }); }
-  function slamFx(h) { game.fx?.ring(v2.set(h.x, h.y - 0.9, h.z), h.r, 0xffb060, 0.35); game.fx?.burst(v2, { color: 0xc9a06a, count: 10, speed: 6, size: 0.28, life: 0.45, gravity: 12 }); const p = P().pos, d = Math.hypot(p.x - h.x, p.z - h.z); if (d < 14) game.shake(0.22 * (1 - d / 14)); }
+  function slamFx(h) { game.fx?.ring(v2.set(h.x, h.y - 0.9, h.z), h.r, 0xffb060, 0.35); game.fx?.burst(v2, { color: 0xc9a06a, count: 10, speed: 6, size: 0.28, life: 0.45, gravity: 12 }); const p = P().pos, d = Math.hypot(p.x - h.x, p.z - h.z); if (d < 14) game.shake(0.22 * (1 - d / 14)); const s = h.src; if (!s || s.elite || s.mass >= 4) game.world.quake?.(h.x, h.z, h.r + 0.6, !s || s.elite ? 8 : 5); }
 
   function moveGround(e, dt, d) {
-    const w = game.world, near = d < 14, mx = (e.vel.x + e.kx) * dt, mz = (e.vel.z + e.kz) * dt, step = Math.hypot(mx, mz); let nx = e.pos.x + mx, nz = e.pos.z + mz;
-    let g = w.groundAt(nx, nz, e.pos.y + 0.4); if (!Number.isFinite(g)) g = e.pos.y; let y = e.pos.y; const rise = g - y, cl = (e.trait === 'fast' ? 6 : e.trait === 'tank' ? 3.6 : 5) * e.slow; if (e.climb > 0) e.climb -= dt;
-    if (rise > 0.9 && rise > step * 2) { // cliff face: scramble up slowly
+    const w = game.world, near = d < 14, rd = e.supT > 0 && e.under ? 0.55 : 0, mx = (e.vel.x + e.kx + (rd && e.under.vel.x * rd)) * dt, mz = (e.vel.z + e.kz + (rd && e.under.vel.z * rd)) * dt, step = Math.hypot(mx, mz); let nx = e.pos.x + mx, nz = e.pos.z + mz;
+    let g = w.groundAt(nx, nz, e.pos.y + 0.4); if (!Number.isFinite(g)) g = e.pos.y;
+    if (e.supT > 0) { e.supT -= dt; if (e.sup > g && e.sup < e.pos.y + 0.7) g = e.sup; } else e.lvl = 0; let y = e.pos.y; const rise = g - y, cl = (e.trait === 'fast' ? 6 : e.trait === 'tank' ? 3.6 : 5) * e.slow; if (e.climb > 0) e.climb -= dt;
+    if (e.clT > 0) { // hand over hand up the back in front
+      e.clT -= dt; y += 5.4 * e.slow * dt; e.vy = 1.5; e.air = true; if (y < g) y = g;
+    } else if (rise > 0.9 && rise > step * 2) { // cliff face: scramble up slowly
       nx = e.pos.x + mx * 0.12; nz = e.pos.z + mz * 0.12; y += cl * dt; e.vy = 0; e.climb = 0.12; e.air = true;
     } else if (e.air) {
       if (e.climb <= 0) { e.vy -= GRAV * dt; y += e.vy * dt; } if (y <= g && e.vy <= 0.01) { y = g; e.air = false; e.vy = 0; } else if (y < g) y = Math.min(g, y + 9 * dt);
@@ -174,6 +177,7 @@ export function createEnemies(game, scale, hazards, shots) {
     e.pos.set(nx, y, nz);
     if (near || ((frame + e.id) & 1)) {
       if (w.collide(e.pos, Math.min(e.radius, 0.9), e.height)) {
+        w.shove?.(e.vel.x, e.vel.z, dt * (near ? 1 : 2) * (e.elite ? 22 : e.mass >= 4 ? 9 : 1.5) * (e.state === 2 ? 3 : 1));
         const dx = px - nx, dz = pz - nz, l = Math.hypot(dx, dz) || 1;
         if (py > y + 0.8 || e.climb > 0) { // is there a ledge ahead we can scramble onto?
           const r = e.radius + 0.7, top = w.groundAt(nx + dx / l * r, nz + dz / l * r, Math.max(py, y) + 0.5); if (top > y + 0.5) { e.pos.y += cl * dt * (near ? 1 : 2); e.climb = 0.12 + e.radius / Math.max(1, e.speed) * 0.9; e.air = true; e.vy = 0; }
@@ -188,13 +192,17 @@ export function createEnemies(game, scale, hazards, shots) {
     e.chkT -= dt; if (e.chkT <= 0) { const m = Math.hypot(e.pos.x - e.cx, e.pos.z - e.cz), wish = Math.hypot(e.vel.x, e.vel.z) * 0.7; if (d > 3.5 && wish > 0.6 && m < wish * 0.35 && e.climb <= 0) { e.sideT = 0.7 + Math.random() * 0.6; if (Math.random() < 0.4) e.side = -e.side; if (!e.air) { e.vy = 7; e.air = true; } } e.cx = e.pos.x; e.cz = e.pos.z; e.chkT = 0.7; }
   }
   function separate(e, i, dt) {
-    const x = e.pos.x, z = e.pos.z, cx = clamp((x + half) / CELL | 0, 0, N - 1), cz = clamp((z + half) / CELL | 0, 0, N - 1), fly = e.trait === 'flying'; let ax = 0, az = 0, n = 0;
+    const x = e.pos.x, z = e.pos.z, cx = clamp((x + half) / CELL | 0, 0, N - 1), cz = clamp((z + half) / CELL | 0, 0, N - 1), fly = e.trait === 'flying', climber = !fly && e.mass < 2 && !e.elite && e.id % 6 < 5 && e.state === 0 && e.slow > 0 && e.clT <= 0; let ax = 0, az = 0, n = 0, sup = -1e9, lvl = 0, un = null, wall = null, press = 0;
     const x0 = ((x + half) / CELL - cx) < 0.5 ? Math.max(0, cx - 1) : cx, z0 = ((z + half) / CELL - cz) < 0.5 ? Math.max(0, cz - 1) : cz, x1 = Math.min(N - 1, x0 + 1), z1 = Math.min(N - 1, z0 + 1);
     for (let c = z0; c <= z1; c++) for (let b = x0; b <= x1; b++) for (let j = head[c * N + b]; j >= 0; j = next[j]) {
-      if (j === i) continue; const o = list[j]; if (!o.alive || (o.trait === 'flying') !== fly) continue; const dx = x - o.pos.x, dz = z - o.pos.z, r = (e.radius + o.radius) * (fly ? 1.5 : 0.92), q = dx * dx + dz * dz; if (q >= r * r || Math.abs(e.pos.y - o.pos.y) > 1.6) continue;
-      const l = Math.sqrt(q) || 0.01, k = (r - l) / l * (o.mass / (o.mass + e.mass)); ax += (dx || (i & 1 ? 0.01 : -0.01)) * k; az += (dz || 0.005) * k; if (++n > 9) return apply(e, ax, az, dt);
+      if (j === i) continue; const o = list[j]; if (!o.alive || (o.trait === 'flying') !== fly) continue; const dx = x - o.pos.x, dz = z - o.pos.z, r = (e.radius + o.radius) * (fly ? 1.5 : 0.92), q = dx * dx + dz * dz; if (q >= r * r) continue; const dy = e.pos.y - o.pos.y;
+      if (!fly) { if (dy > o.height * 0.5) { const t = o.pos.y + o.height * 0.78; if (t > sup && t < e.pos.y + 0.6 && q < (o.radius + e.radius * 0.35) ** 2) { sup = t; lvl = o.lvl + 1; un = o; } continue; } if (dy < -e.height * 0.5) continue; if (climber) { if (dx * (px - x) + dz * (pz - z) < 0) { press++; if (!wall || o.lvl < wall.lvl) wall = o; } } } else if (Math.abs(dy) > 1.6) continue;
+      const l = Math.sqrt(q) || 0.01, k = (r - l) / l * (o.mass / (o.mass + e.mass)); ax += (dx || (i & 1 ? 0.01 : -0.01)) * k; az += (dz || 0.005) * k; if (++n > 12) break;
     }
     if (n) apply(e, ax, az, dt);
+    if (un) { e.sup = sup; e.supT = 0.12; e.lvl = lvl; e.under = un; }
+    // boxed in behind a crowd, or the food is upstairs: go over the top
+    if (wall && wall.lvl < (py > e.pos.y + 1 ? 4 : 2) && (py > e.pos.y + 1 || (press && n > 1)) && game.time > (e.nextCl || 0)) { e.nextCl = game.time + 0.35 + (e.id % 4) * 0.2; e.clT = (wall.pos.y + wall.height * 0.86 - e.pos.y) / 5.4; e.under = wall; }
   }
   function apply(e, ax, az, dt) { const m = 9 * dt, l = Math.hypot(ax, az), k = l > m ? m / l : 1; e.pos.x += ax * k; e.pos.z += az * k; }
 
@@ -220,7 +228,7 @@ export function createEnemies(game, scale, hazards, shots) {
       if (e.custom) { e.custom(e, dt); continue; }
       const dx = px - e.pos.x, dz = pz - e.pos.z, d = Math.hypot(dx, dz) || 0.001;
       if (d > 55 && !e.keep) { if (!e.elite || d > 75) { api.recycle(e); continue; } }
-      if (e.slow > 0 && !p.dead) { if (d < 26 || ((frame + e.id) & 3) === 0) think(e, d < 26 ? dt : dt * 4, d, dx / d, dz / d); } else if (e.slow <= 0) { e.vel.x = e.vel.z = 0; if (e.trait === 'flying') e.vy = 0; } else { const a = e.wob + e.age * 0.6; e.vel.x += (Math.sin(a) * 1.2 - e.vel.x) * dt * 3; e.vel.z += (Math.cos(a) * 1.2 - e.vel.z) * dt * 3; if (e.trait === 'flying') e.vy = 0; }
+      if (e.slow > 0 && !p.dead) { if (d < 26 || ((frame + e.id) & 3) === 0) think(e, d < 26 ? dt : dt * 4, d, dx / d, dz / d); } else if (e.slow <= 0) { e.vel.x = e.vel.z = 0; if (e.trait === 'flying') e.vy = 0; } else { if (p.dead && !e.air && e.trait !== 'flying' && d < 16 && Math.sin(e.age * 5 + e.wob) > 0.93) { e.vy = 4.5 + (e.id % 3); e.air = true; } const a = e.wob + e.age * 0.6; e.vel.x += (Math.sin(a) * 1.2 - e.vel.x) * dt * 3; e.vel.z += (Math.cos(a) * 1.2 - e.vel.z) * dt * 3; if (e.trait === 'flying') e.vy = 0; }
       if (e.kx || e.kz) { const f = Math.exp(-(e.air ? 2.6 : 7) * dt); e.kx *= f; e.kz *= f; if (Math.abs(e.kx) + Math.abs(e.kz) < 0.2) e.kx = e.kz = 0; }
       if (e.trait === 'flying') { e.pos.x += (e.vel.x + e.kx) * dt; e.pos.z += (e.vel.z + e.kz) * dt; e.pos.y += e.vy * dt; clampPos(e.pos, 0.8); } else moveGround(e, dt, d);
       if (d < 30 ? ((frame + i) & 1) === 0 : ((frame + i) & 7) === 0) separate(e, i, dt * 2);

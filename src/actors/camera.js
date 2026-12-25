@@ -11,7 +11,7 @@ export function createRig(game) {
     look(dx, dy) { rig.yaw = (rig.yaw - dx) % TAU; rig.pitch = clamp(rig.pitch + dy, MIN_P, MAX_P); recentre = 0; },
     zoom(d) { zoom = clamp(zoom + d * 0.9, 4, 14); },
     recenter() { recentre = 0.45; },
-    shake(a) { trauma = Math.min(1, trauma + a); },
+    trauma: () => trauma, shake(a) { trauma = Math.min(1, trauma + a); },
     land(impact) { dipV -= clamp(impact * 0.2, 0, 5.5); },
     kick(a) { punch = Math.max(punch, a); },
     bind(p) { player = p; },

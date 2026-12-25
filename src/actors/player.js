@@ -20,7 +20,7 @@ export function createPlayer(game, input, rig) {
   const dust = (n, sp = 3) => game.fx?.burst(tmp.set(pos.x, pos.y + 0.1, pos.z), { color: DUST[game.world?.biome ?? 0], count: n, speed: sp, size: 0.16, life: 0.4, gravity: 5 });
 
   const player = {
-    pos, vel, aim, yaw: 0, radius: 0.45, height: 1.7, grounded: true, sliding: false, speed: 0, hp: 100, shield: 0, dead: false, invuln: 0, model: null, hops: 0, topSpeed: 0, slideMax: 2, slideCharges: 2, slideRecharge: 0, slideT: 0, carve: 0, slideRate: 1,
+    pos, vel, aim, yaw: 0, radius: 0.45, height: 1.7, grounded: true, sliding: false, speed: 0, hp: 100, shield: 0, dead: false, invuln: 0, model: null, hops: 0, topSpeed: 0, slideMax: 2, slideCharges: 2, slideRecharge: 0, slideT: 0, carve: 0, slideRate: 1, sink: 0,
     get iframes() { return slideIF; }, get slideNo() { return slideNo; }, get weakSlide() { return weak; },
     get maxShield() { return st('shield'); }, get maxHp() { return st('maxHp'); },
     damage(amount, source) {
@@ -52,7 +52,7 @@ export function createPlayer(game, input, rig) {
   function die(source) {
     player.hp = 0; player.dead = true; endSlide(); ev('player:died', { source });
     if (!player.dead || player.hp > 0) { player.dead = false; player.hp = Math.max(1, player.hp); player.invuln = Math.max(player.invuln, 2.5); vel.y = Math.max(vel.y, 8); player.grounded = false; return; } // a listener revived us
-    vel.x *= 0.3; vel.z *= 0.3; vel.y = 6; player.grounded = false; game.shake(0.8); game.hitstop(0.12); game.endRun(false);
+    vel.x *= 0.3; vel.z *= 0.3; vel.y = 6; player.grounded = false; game.shake(0.8); game.hitstop(0.12); game.actors.cinema.die(source); game.endRun(false);
   }
   function endSlide() { if (!player.sliding) return; player.sliding = false; player.slideT = 0; weak = false; ev('player:slide', { on: false }); }
   // Fresh press: the whole velocity snaps to the input direction this very frame.
@@ -182,7 +182,7 @@ export function createPlayer(game, input, rig) {
     const py = player.yaw; if (player.speed > 0.6 && !player.dead) player.yaw = turnTo(player.yaw, Math.atan2(vel.x, vel.z), damp(17, dt));
     let dy = player.yaw - py; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); lean += (player.sliding ? (-carve * 0.42 - lean) * damp(16, dt) : (clamp(dy / dt * -0.035 * Math.min(1, player.speed / 9), -0.28, 0.28) - lean) * damp(9, dt));
     const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw), slope = player.grounded ? -Math.atan((gx * fx + gz * fz) * (player.sliding ? 1 : 0.25)) : 0; tilt += (slope - tilt) * damp(12, dt);
-    const g = m.group; g.position.copy(pos); g.rotation.order = 'YXZ'; g.rotation.set(tilt, player.yaw, lean);
+    const g = m.group; g.position.copy(pos); if (player.sink) g.position.y -= player.sink; g.rotation.order = 'YXZ'; g.rotation.set(tilt, player.yaw, lean);
     m.update(dt, { speed: player.speed, grounded: player.grounded || coyote > 0.06, sliding: player.sliding, carve: player.carve, slideT: player.slideT, vy: player.grounded ? 0 : vel.y, hurt: hurtT > 0, dead: player.dead });
     input.endStep(dt);
   };

@@ -20,7 +20,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 const game = {
   THREE, renderer, scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(70, 1, 0.1, 400),
   events: new Events(), rng: makeRng(Date.now() & 0xffffffff), stats: new Stats(), run: null, state: 'menu', time: 0,
-  settings: { pixelScale: 1, paint: true, shadows: true, fov: 70, sensitivity: 1, volume: 0.7, music: 0.5, damageNumbers: true, screenShake: true, invertY: false },
+  settings: { pixelScale: 1, paint: true, shadows: true, fov: 70, sensitivity: 1, volume: 0.7, music: 0.5, damageNumbers: true, screenShake: true, invertY: false, cinematics: true },
   art: null, world: null, actors: null, combat: null, ui: null, god: Q.has('god'), timeScale: +(Q.get('speed') || 1), debug: Q,
   modals: [], modalOpen: false, hitstopT: 0,
 };
@@ -62,25 +62,26 @@ function loadStage(i) {
   game.actors.enterStage(st); game.combat.enterStage?.(st);
   game.events.emit('stage:start', { index: i, stage: st });
 }
-game.startRun = ({ charId = 'grubb', tier = 1, seed = (Math.random() * 1e9) | 0, stage = 0 } = {}) => {
+game.startRun = ({ charId = 'grubb', tier = 1, seed = (Math.random() * 1e9) | 0, stage = 0, again = false, film = true } = {}) => {
   endCleanup(); game.slowmoT = game.focusT = 0;
   const ch = CHARACTERS[charId]; game.rng = makeRng(seed); game.stats = new Stats(ch.base);
   game.run = { charId, char: ch, tier, seed, stageIndex: 0, stage: null, stageTime: 0, stageElapsed: 0, time: 0, kills: 0, gold: 0, silver: 0, level: 1, xp: 0, xpNext: 5, swarm: false, bossSpawned: false, bossDead: false, bossCurses: 0, damageBy: {}, damageTaken: 0, chests: 0, over: false, victory: false };
   game.stats.addPct('difficulty', (tier - 1) * 0.5);
   game.actors.startRun(charId); game.combat.startRun(charId); loadStage(stage);
-  game.state = 'playing'; game.events.emit('run:start', { charId, tier }); game.actors.onResume?.(); pumpModals();
+  game.state = 'playing'; game.events.emit('run:start', { charId, tier }); if (film && game.settings.cinematics) game.actors.cinema.start(again ? 'short' : stage ? 'stage' : 'full'); game.actors.onResume?.(); pumpModals();
 };
 // Called by the exit portal after the boss dies
 game.nextStage = () => {
   const run = game.run; if (!run || run.over) return;
   if (run.stageIndex >= STAGES.length - 1) return game.endRun(true);
   game.events.emit('stage:clear', { index: run.stageIndex }); const n = run.stageIndex + 1; clearStage(); loadStage(n); game.actors.player.heal(game.stats.get('maxHp') * 0.2); // breather between stages
+  if (game.settings.cinematics && !Q.has('autostart')) game.actors.cinema.start('stage');
 };
 game.endRun = (victory) => {
   const run = game.run; if (!run || run.over) return; run.over = true; run.victory = victory;
   // payout: kills + levels + bosses beaten, so every run moves you toward an unlock
   const beaten = run.stageIndex + (victory ? 1 : 0); game.combat.addSilver(Math.floor(run.kills / 20) + run.level + beaten * 40 * run.tier + (victory ? 100 * run.tier : 0));
-  setTimeout(() => { if (game.run !== run) return; game.state = 'ended'; game.modals.length = 0; document.exitPointerLock?.(); game.events.emit('run:end', { victory, run }); game.ui.showRunEnd({ victory, run }); }, victory ? 1200 : 1800);
+  setTimeout(() => { if (game.run !== run) return; game.state = 'ended'; game.modals.length = 0; document.exitPointerLock?.(); game.events.emit('run:end', { victory, run }); game.ui.showRunEnd({ victory, run }); }, victory ? 1200 : 3900);
 };
 function endCleanup() { game.modals.length = 0; game.modalOpen = false; clearStage(); game.run = null; }
 game.toMenu = () => { endCleanup(); game.state = 'menu'; document.exitPointerLock?.(); game.ui.showMenu(); };
@@ -101,9 +102,12 @@ function frame(now) {
 }
 function tick(raw) {
   if (game.run && game.world && game.state !== 'menu') {
-    if (game.state === 'playing' && !game.modalOpen) {
+    if (game.actors.cinema.on) { if (game.state === 'playing') game.actors.cinema.update(raw); }
+    else if (game.state === 'playing' && !game.modalOpen) {
+      const t0 = game.time;
       let dt = raw * game.timeScale; if (game.hitstopT > 0) { game.hitstopT -= raw; dt *= 0.08; } else if (game.slowmoT > 0) { game.slowmoT -= raw; dt *= game.slowmoS; } game.focusT = Math.max(0, game.focusT - dt);
       while (dt > 0 && game.state === 'playing' && !game.modalOpen && game.world) { const s = Math.min(dt, 1 / 30); step(s); dt -= s; }
+      if (game.actors.cinema.dying) game.actors.cinema.deathStep(raw, game.time - t0);
     }
     if (game.world) { game.actors.updateCamera(raw); game.ui.update(raw); postState(raw); game.post.render(game.scene, game.camera, game.run?.stage?.biome ?? 0); }
   } else { game.ui.update(raw); game.ui.renderMenu(renderer, raw); }
@@ -112,6 +116,6 @@ game.tick = tick; // tests can fast-forward: for(i<600) __game.tick(1/30)
 
 game.art = createArt(game); game.actors = createActors(game); game.combat = createCombat(game); game.ui = createUI(game);
 resize(); 
-if (Q.has('autostart')) game.startRun({ charId: Q.get('autostart') || 'grubb', stage: +(Q.get('stage') || 0), tier: +(Q.get('tier') || 1), seed: +(Q.get('seed') || 1234) }); else game.ui.showMenu();
+if (Q.has('autostart')) game.startRun({ charId: Q.get('autostart') || 'grubb', stage: +(Q.get('stage') || 0), tier: +(Q.get('tier') || 1), seed: +(Q.get('seed') || 1234), film: Q.has('film'), again: Q.get('film') === 'short' }); else game.ui.showMenu();
 document.getElementById('boot')?.remove();
 requestAnimationFrame(frame);

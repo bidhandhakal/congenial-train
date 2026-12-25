@@ -74,7 +74,7 @@ export function createBosses(game, { enemies, hazards: hz, shots, director }) {
       e.lethal = () => { if (!set.second || b.form === 2 || b.trans) return false; e.hp = 1; b.staggerT = 0; restart(b, secondForm); return true; };
       enemies.add(e); enemies.boss = e; run.bossSpawned = true; const p = P(), l = Math.hypot(p.pos.x - e.pos.x, p.pos.z - e.pos.z) || 1; if (l < 9) p.knock((p.pos.x - e.pos.x) / l * 14, 7, (p.pos.z - e.pos.z) / l * 14); p.invuln = Math.max(p.invuln, 1.2);
       for (const o of enemies.list) if (o.alive && !o.boss) { o.kx = R(-9, 9); o.kz = R(-9, 9); enemies.damage(o, o.hp + 1e6, { source: 'bossdeath' }); } hz.clear(); shots.clear(); // the lesser things flee into the thorns
-      game.shake(0.8); boom(e.pos.x, e.pos.z, e.pos.y, 12, undefined, 0.8); ev('boss:spawn', { boss: e, arena }); return e;
+      game.shake(0.8); boom(e.pos.x, e.pos.z, e.pos.y, 12, undefined, 0.8); game.world.quake?.(arena.x, arena.z, 46, 30, 0.028); ev('boss:spawn', { boss: e, arena }); return e;
     },
     update(dt) {
       arena.update(dt); if (B) step(B, dt); for (let i = pylons.length - 1; i >= 0; i--) if (!pylons[i].alive) { freePylon(pylons[i]); pylons.splice(i, 1); }

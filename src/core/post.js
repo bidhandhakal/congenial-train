@@ -5,7 +5,7 @@ const PAINT = `varying vec2 v; uniform sampler2D t; uniform vec2 px;
 // 4-sector Kuwahara: keeps edges, melts texture noise into strokes
 void sec(vec2 a, vec2 b, inout vec3 best, inout float mv){ vec3 m = vec3(0.), s = vec3(0.); for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) { vec3 c = min(texture2D(t, v + (a * float(i) + b * float(j)) * px).rgb, vec3(4.)); m += c; s += c * c; } m /= 16.; s = abs(s / 16. - m * m); float q = s.r + s.g + s.b; if (q < mv) { mv = q; best = m; } }
 void main(){ vec3 c = vec3(0.); float mv = 1e9; sec(vec2(1,0), vec2(0,1), c, mv); sec(vec2(-1,0), vec2(0,1), c, mv); sec(vec2(1,0), vec2(0,-1), c, mv); sec(vec2(-1,0), vec2(0,-1), c, mv); gl_FragColor = vec4(c, 1.); }`;
-const INK = `varying vec2 v; uniform sampler2D t, raw, d; uniform vec2 px; uniform float near, far, time, hurt, focus, ink, paint, danger; uniform vec3 shadow, light, inkC; uniform float sat, gain, contrast;
+const INK = `varying vec2 v; uniform sampler2D t, raw, d; uniform vec2 px; uniform float near, far, time, hurt, focus, ink, paint, danger; uniform vec3 shadow, light, inkC; uniform float sat, gain, contrast, cut;
 float lin(vec2 u){ float z = texture2D(d, u).x * 2. - 1.; return 2. * near * far / (far + near - z * (far - near)); }
 float h2(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h2(i), h2(i+vec2(1,0)), f.x), mix(h2(i+vec2(0,1)), h2(i+vec2(1,1)), f.x), f.y); }
@@ -24,6 +24,7 @@ void main(){
   vec2 q = v - .5; float vg = dot(q, q); c *= 1. - smoothstep(.16, .62, vg) * .6; c += (vn(s * .22) - .5) * .012;
   c = mix(c, vec3(dot(c, vec3(.33))) * vec3(.62, .8, 1.25), focus * .72 * smoothstep(.0, .22, vg + .06));
   c = mix(c, vec3(.42, .0, .015), smoothstep(.12, .5, vg) * clamp(hurt * .75 + danger * .35, 0., .85));
+  if (cut > .5) c = mix(vec3(.86, .8, .66), vec3(.006, .005, .01), step(.13, dot(c, vec3(.3, .55, .15))));
   gl_FragColor = vec4(c, 1.); 
   #include <colorspace_fragment>
 }`;
@@ -38,7 +39,7 @@ export function createPost(renderer) {
   const px = { value: new THREE.Vector2() }, opt = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
   const A = new THREE.WebGLRenderTarget(4, 4, { ...opt, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }), B = new THREE.WebGLRenderTarget(4, 4, { ...opt, depthBuffer: false });
   const m1 = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: PAINT, uniforms: { t: { value: A.texture }, px }, depthTest: false, depthWrite: false });
-  const u = { t: { value: B.texture }, raw: { value: A.texture }, d: { value: A.depthTexture }, px, near: { value: 0.1 }, far: { value: 400 }, time: { value: 0 }, hurt: { value: 0 }, focus: { value: 0 }, danger: { value: 0 }, ink: { value: 1 }, paint: { value: 1 }, shadow: { value: new THREE.Vector3() }, light: { value: new THREE.Vector3() }, inkC: { value: new THREE.Vector3(0.006, 0.005, 0.01) }, sat: { value: 1 }, gain: { value: 1 }, contrast: { value: 1 } };
+  const u = { t: { value: B.texture }, raw: { value: A.texture }, d: { value: A.depthTexture }, px, near: { value: 0.1 }, far: { value: 400 }, time: { value: 0 }, hurt: { value: 0 }, focus: { value: 0 }, cut: { value: 0 }, danger: { value: 0 }, ink: { value: 1 }, paint: { value: 1 }, shadow: { value: new THREE.Vector3() }, light: { value: new THREE.Vector3() }, inkC: { value: new THREE.Vector3(0.006, 0.005, 0.01) }, sat: { value: 1 }, gain: { value: 1 }, contrast: { value: 1 } };
   const m2 = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: INK, uniforms: u, depthTest: false, depthWrite: false }), sz = new THREE.Vector2();
   const P = { u, enabled: true, paint: true,
     grade(i) { const g = GRADES[i] || GRADES[0]; u.shadow.value.fromArray(g.shadow); u.light.value.fromArray(g.light); u.sat.value = g.sat; u.gain.value = g.gain; u.contrast.value = g.contrast; },

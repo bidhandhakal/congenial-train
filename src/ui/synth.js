@@ -60,6 +60,12 @@ export const SFX = {
   clean: [1, 0.2, 1, (s, g, t) => { s.tone(g, t, { type: 'sine', f: 90, f2: 190, d: 0.16, v: 0.3 }); s.nz(g, t, { f: 1500, f2: 3800, q: 1.4, d: 0.2, v: 0.28, a: 0.05 }); }],
   kick: [1, 0.06, 3, (s, g, t, p) => { p *= R(0.9, 1.1); s.tone(g, t, { type: 'sine', f: 170 * p, f2: 48, d: 0.16, v: 0.75 }); s.nz(g, t, { ft: 'lowpass', f: 1900, f2: 300, d: 0.08, v: 0.5 }); s.nz(g, t, { f: 2900, q: 4, d: 0.025, v: 0.4, at: 0.012 }); }],
   jump: [1, 0.08, 2, (s, g, t, p) => { s.nz(g, t, { f: 420 * p, f2: 1200 * p, q: 1, d: 0.13, v: 0.26, a: 0.02 }); s.tone(g, t, { type: 'sine', f: 95 * p, f2: 150, d: 0.09, v: 0.22 }); }],
+  // wood giving up, then arriving
+  creak: [1, 0.09, 3, (s, g, t, p) => { for (let i = 0; i < 7; i++) s.nz(g, t, { f: (620 + i * 90) * p, f2: 340 * p, q: 9, d: 0.05 + i * 0.012, v: 0.34, at: i * i * 0.013 }); s.tone(g, t, { type: 'sawtooth', f: 92 * p, f2: 61 * p, d: 0.55, v: 0.12, lp: 700, vib: 9, vf: 23 }); }],
+  timber: [1, 0.07, 4, (s, g, t, p) => { s.tone(g, t, { type: 'sine', f: 88 * p, f2: 30, d: 0.5, v: 0.85 }); s.nz(g, t, { ft: 'lowpass', f: 1500 * p, f2: 110, d: 0.6, v: 0.62 }); for (let i = 0; i < 6; i++) s.nz(g, t, { f: 900 + i * 420, q: 4, d: 0.05, v: 0.3, at: 0.02 + i * 0.035 }); }],
+  dig: [1, 0.06, 4, (s, g, t, p) => { s.nz(g, t, { ft: 'lowpass', f: 900 * p, f2: 160, d: 0.22, v: 0.6 }); s.nz(g, t, { f: 2100 * p, f2: 700, q: 1.2, d: 0.12, v: 0.22, at: 0.03 }); }],
+  drag: [2, 0.2, 1, (s, g, t) => { s.nz(g, t, { ft: 'lowpass', f: 260, f2: 1100, q: 2, d: 1.1, v: 0.5, a: 0.35, am: 9 }); s.tone(g, t, { type: 'sawtooth', f: 74, f2: 33, d: 1.3, v: 0.3, a: 0.2, lp: 420, vib: 6, vf: 5 }); }],
+  tomb: [2, 0.2, 1, (s, g, t) => { s.drum(g, t, { f: 38, d: 0.7, v: 0.95, stick: 0.7, snap: 900 }); s.nz(g, t, { ft: 'lowpass', f: 1300, f2: 120, d: 0.5, v: 0.55 }); s.bell(g, t, { f: 98, d: 2.4, v: 0.34, at: 0.1 }); }],
   land: [0, 0.1, 2, (s, g, t, p) => { s.tone(g, t, { type: 'sine', f: 105 * p, f2: 40, d: 0.13, v: 0.55 }); s.nz(g, t, { ft: 'lowpass', f: 1200, f2: 180, d: 0.13, v: 0.34 }); }],
   slide: [1, 0.12, 2, (s, g, t) => { s.nz(g, t, { f: 480, f2: 2600, q: 0.8, d: 0.16, v: 0.5, a: 0.03 }); s.nz(g, t, { ft: 'lowpass', f: 1700, f2: 420, q: 0.6, d: 0.46, v: 0.3, a: 0.05, am: 43, at: 0.05 }); s.tone(g, t, { type: 'sine', f: 82, f2: 46, d: 0.22, v: 0.4 }); }],
   slideready: [1, 0.1, 1, (s, g, t, p) => { s.nz(g, t, { f: 3200, q: 7, d: 0.025, v: 0.5 }); s.tone(g, t, { type: 'triangle', f: 370 * p, d: 0.09, v: 0.17, at: 0.01 }); }],

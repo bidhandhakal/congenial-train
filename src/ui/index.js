@@ -26,12 +26,13 @@ export function createUI(game) {
   // harder modes open as soon as the first boss falls, not after a full clear
   game.events.on('boss:dead', () => { const r = game.run, d = save.d; if (!r || r.stageIndex !== 0 || r.tier < d.tier || d.tier >= 3) return; d.tier = r.tier + 1; save.flush(true); U.toast?.(`${game.actors?.tierRules?.[d.tier]?.name || U.TIERS[d.tier - 1][0]} is now open. It is exactly what it sounds like.`); });
   game.events.on('stage:start', enter); game.events.on('run:start', enter);
-  function showMenu() { if (run) U.meta.bank(run); run = null; U.modals.closeAll(); menus.hidePause(); menus.clearEnd(); hud.reset(); hud.el.classList.add('off'); root.classList.add('menu'); menus.main(); }
+  function showMenu() { root.classList.remove('dying', 'filming'); if (run) U.meta.bank(run); run = null; U.modals.closeAll(); menus.hidePause(); menus.clearEnd(); hud.reset(); hud.el.classList.add('off'); root.classList.add('menu'); menus.main(); }
 
   // Capture phase, so a key the UI consumes never reaches the player controller.
   addEventListener('keydown', (e) => {
     if (e.ctrlKey && e.code !== 'ControlLeft' && e.code !== 'ControlRight' && /^Key/.test(e.code) && game.state !== 'playing' || e.metaKey || e.altKey) return; const inField = e.target?.tagName === 'INPUT'; let used = false;
-    if (e.code === 'KeyR' && !e.repeat && !menus.ended && game.state === 'playing' && (game.run?.over && !game.run.victory || game.actors.player.dead && game.run?._killer)) { const o = game.run; e.preventDefault(); e.stopImmediatePropagation(); audio.sfx('begin'); game.startRun({ charId: o.charId, tier: o.tier }); return; } // straight back in, no waiting for the last page
+    if (game.actors.cinema.on) { if (!e.repeat) game.actors.cinema.skip(); if (e.code !== 'F11') { e.preventDefault(); e.stopImmediatePropagation(); } return; }
+    if (e.code === 'KeyR' && !e.repeat && !menus.ended && game.state === 'playing' && (game.run?.over && !game.run.victory || game.actors.player.dead && game.run?._killer)) { const o = game.run; e.preventDefault(); e.stopImmediatePropagation(); audio.sfx('begin'); game.startRun({ charId: o.charId, tier: o.tier, again: true }); return; } // straight back in, no waiting for the last page
     // F only outside of play: it sits next to D, and mid-fight it opens chests
     if (e.code === 'KeyF' && !e.repeat && !inField && !e.ctrlKey && fsOk() && !U.modals.count() && (menus.paused || menus.ended || menus.open)) { audio.sfx('click'); toggleFullscreen(); used = true; }
     else if (menus.paused || menus.ended || menus.open) { if (!e.repeat && !(inField && e.code !== 'Escape')) used = menus.key(e); if (!used && !inField && /^(Space|Tab|Arrow)/.test(e.code) && e.code !== 'Tab' && !e.target?.closest?.('button')) used = e.code === 'Space'; }
@@ -40,6 +41,12 @@ export function createUI(game) {
     if (used) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
   addEventListener('keyup', (e) => { if (e.code === 'Tab' && hud.tabOpen) hud.tab(false); }, true); addEventListener('blur', () => hud.tab(false)); root.addEventListener('contextmenu', (e) => e.preventDefault());
+  // the opening: bars, the name of the place, then whose turn it is
+  const cine = h('div.cine', h('i.t'), h('i.b'), h('div.pl.shd'), h('div.hero.shd'), h('small.sk.shd', touch ? 'Tap to skip' : 'Any key to skip')); root.append(cine); const SUB = ['It was a nicer wood before you came.', 'The sun here holds a grudge.', 'Nobody rings the bells. They ring.'];
+  game.events.on('cine:start', ({ kind }) => { const r = game.run, n = (save.d.tot?.runs || save.d.totals?.runs || 0); root.classList.add('filming'); root.classList.toggle('short', kind === 'short'); cine.children[2].replaceChildren(h('div.cut', r.stage.name), h('small', SUB[r.stageIndex % 3])); cine.children[3].replaceChildren(h('small', kind === 'full' ? (n > 1 ? `Attempt ${n}` : 'First attempt') : kind === 'stage' ? 'Still alive. For now.' : ''), h('div.cut', r.char.name), h('small', r.char.title)); cine.dataset.k = kind; cine.classList.remove('go'); void cine.offsetWidth; cine.classList.add('go'); });
+  game.events.on('cine:death', () => root.classList.add('dying')); game.events.on('run:start', () => root.classList.remove('dying'));
+  game.events.on('cine:end', () => { root.classList.remove('filming', 'short'); cine.classList.remove('go'); });
+  addEventListener('pointerdown', () => { if (game.actors.cinema.on) game.actors.cinema.skip(); }, true);
   resize();
   return {
     showMenu, showOffers: (s) => U.modals.showOffers(s), showItem: (id, o) => U.modals.showItem(id, o), showShop: (s) => U.modals.showShop(s), showChoice: (s) => U.modals.showChoice(s), showPause: menus.showPause, hidePause: menus.hidePause, showRunEnd: menus.showRunEnd, resize,
