@@ -4,10 +4,6 @@
 
 **A hard, hand-inked survivor game that runs in your browser.**
 
-[![Watch the MEGACLONK trailer](docs/media/preview.webp)](docs/media/trailer.mp4)
-
-**[▶ Watch the full trailer (1:13, with sound)](docs/media/trailer.mp4)**
-
 *Something is waiting. It has all night.*
 
 </div>
@@ -73,7 +69,6 @@ node tools/build.mjs --real=all --min --out=dist/MEGACLONK.html
 | `src/combat` | Weapons, items, upgrades and effects |
 | `src/ui` | Menus, HUD, saves, music and sound |
 | `src/core`, `src/data` | Shared systems, painted look, names and stats |
-| `tools/trailer` | Films the trailer from the real game, frame by frame |
 
 Built with [Three.js](https://threejs.org) and [esbuild](https://esbuild.github.io). Design notes are in [`docs/V2.md`](docs/V2.md).
 
