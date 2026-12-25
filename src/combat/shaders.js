@@ -67,7 +67,7 @@ void main(){
   float k=vT.x, ty=vT.y, sd=vT.z; vec2 p=vP; float r=length(p), an=atan(p.y,p.x); vec3 c=vC.rgb; float a=0., solid=1.;
   if(r>1.) discard;
   if(ty<.5){ // 0 thin rough ring, racing outwards
-    float e=(1.-pow(1.-k,2.6))*.94; float w=mix(.26,.10,k)*min(1.6,.6+vR*.12);
+    float e=(1.-pow(max(0.,1.-k),2.6))*.94; float w=mix(.26,.10,k)*min(1.6,.6+vR*.12);
     float l=penRing(r,an,e,w,sd,.12+.5*k), l2=penRing(r,an,e*.86,w*.4,sd+3.,.40+.4*k); float ink=penRing(r,an,e-.10/vR,w*1.1,sd+1.,.15+.5*k);
     a=max(max(l,l2*.8),ink*.55)*(1.-k*k); c=mix(INKC,c,max(l,l2)); }
   else if(ty<1.5){ // 1 ink blot
@@ -106,7 +106,7 @@ void main(){
   if(a1.x<=0.||age<0.||k>=1.){ gl_Position=vec4(2.,2.,2.,1.); return; }
   float ty=a1.z, s=a1.x; vec3 n=normalize(position); float lump=0.;
   if(ty<.5){ s*=1.-pow(1.-min(1.,k*1.8),3.); lump=(vnoise(n.xy*3.1+a1.w*13.)+vnoise(n.yz*3.1+a1.w*7.))*.5-.35; s*=1.+lump*.95; }
-  else if(ty>1.5) s*=1.-pow(1.-k,3.);
+  else if(ty>1.5) s*=1.-pow(max(0.,1.-k),3.);
   vec3 p=a0.xyz+n*s*(ty>1.5&&ty<2.5?vec3(1.,.55,1.):vec3(1.)); if(ty<.5) p.y+=k*a1.x*.25;
   vN=n; vD=smoothstep(1.5,5.5,distance(cameraPosition,p)); vV=normalize(cameraPosition-p); vC=a2; vT=vec3(k,ty,a1.w);
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
@@ -168,7 +168,7 @@ void main(){
   float k=vT.x, ty=vT.y, y=abs(vU.y), u=vU.x, a, wet; vec3 c=vC;
   if(ty<.5){ float br=bristle(u*vT.w*.12-k*.6,vU.y*.7+.5,vT.z); float m=br+.42-y*.45-smoothstep(.15,1.,k)*.95-smoothstep(.8,1.,u)*.5; a=smoothstep(0.,.06,m)*smoothstep(1.,.9,y)*smoothstep(0.,.015,u); wet=smoothstep(.05,.14,m)*smoothstep(.90,.76,y); }
   else if(ty<1.5){ float gone=k<.55?1.:step(.2+.5*k,hash(vec2(floor(u*3.),vT.z))+.25); a=(1.-smoothstep(.6,1.,k))*gone; wet=smoothstep(.55,.40,y); }
-  else { float w=pow(sin(3.14159*u),.8); float head=min(1.,k*5.); if(u>head) discard; float yy=y/max(w,.02); if(yy>1.) discard; float br=bristle(u*1.5,vU.y*.8+.5,vT.z); float m=br+.45-yy*.4-smoothstep(.2,1.,k+(1.-u)*.2)*.95; a=smoothstep(0.,.06,m); wet=smoothstep(.05,.16,m)*smoothstep(.78,.60,yy); }
+  else { float w=pow(max(0.,sin(3.14159*u)),.8); float head=min(1.,k*5.); if(u>head) discard; float yy=y/max(w,.02); if(yy>1.) discard; float br=bristle(u*1.5,vU.y*.8+.5,vT.z); float m=br+.45-yy*.4-smoothstep(.2,1.,k+(1.-u)*.2)*.95; a=smoothstep(0.,.06,m); wet=smoothstep(.05,.16,m)*smoothstep(.78,.60,yy); }
   c=mix(INKC,c,wet); a*=clearView(.7)*vD; if(a<.04) discard; ${OUT('a', '1.')}
 }`;
 
@@ -178,7 +178,7 @@ attribute vec4 a0,a1,a2; // pos seed | radius height fade spin | rgb _
 varying vec2 vU; varying vec4 vC; varying float vF; varying float vD;
 void main(){
   if(a1.x<=0.){ gl_Position=vec4(2.,2.,2.,1.); return; }
-  float h=position.y; float r=(.14+.70*pow(h,1.2))*a1.x; float t=uT*3.+a0.w*20.;
+  float h=position.y; float r=(.14+.70*pow(max(0.,h),1.2))*a1.x; float t=uT*3.+a0.w*20.;
   vec3 p=vec3(position.x*r+sin(t+h*3.6)*.24*a1.x*h, h*a1.y, position.z*r+cos(t*.9+h*3.1)*.24*a1.x*h);
   vU=vec2(uv.x,h); vC=vec4(a2.rgb,a1.z*.5); vF=a0.w; vD=smoothstep(1.5,6.,distance(cameraPosition,p+a0.xyz)); gl_Position=projectionMatrix*viewMatrix*vec4(p+a0.xyz,1.);
 }`;

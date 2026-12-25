@@ -4,6 +4,7 @@ import { Events } from './core/events.js';
 import { makeRng } from './core/rng.js';
 import { Stats } from './core/stats.js';
 import { createPost } from './core/post.js';
+import { createQuality } from './core/quality.js';
 import { CHARACTERS, STAGES, WEAPONS, TOMES, ITEMS } from './data/ids.js';
 import { createArt } from '@art';
 import { createWorld } from '@world';
@@ -20,12 +21,12 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 const game = {
   THREE, renderer, scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(70, 1, 0.1, 400),
   events: new Events(), rng: makeRng(Date.now() & 0xffffffff), stats: new Stats(), run: null, state: 'menu', time: 0,
-  settings: { pixelScale: 1, paint: true, shadows: true, fov: 70, sensitivity: 1, volume: 0.7, music: 0.5, damageNumbers: true, screenShake: true, invertY: false, cinematics: true },
+  settings: { quality: 'auto', paint: true, shadows: true, fov: 70, sensitivity: 1, volume: 0.7, music: 0.5, damageNumbers: true, screenShake: true, invertY: false, cinematics: true },
   art: null, world: null, actors: null, combat: null, ui: null, god: Q.has('god'), timeScale: +(Q.get('speed') || 1), debug: Q,
   modals: [], modalOpen: false, hitstopT: 0,
 };
 window.__game = game;
-game.post = createPost(renderer);
+game.post = createPost(renderer); const quality = createQuality(game, matchMedia('(pointer: coarse)').matches, () => resize());
 
 game.toast = (text, color = '#ffffff') => game.events.emit('toast', { text, color });
 game.shake = (a) => { if (game.settings.screenShake) game.actors?.shake(a); };
@@ -47,11 +48,11 @@ async function pumpModals() {
 }
 
 function resize() {
-  const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25, Math.sqrt(2.4e6 / (w * h))) / game.settings.pixelScale); game.post.paint = game.settings.paint !== false;
+  const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, game.gfx.dpr, Math.sqrt(game.gfx.mpx / (w * h)))); game.post.quality(game.gfx); game.post.paint = game.settings.paint !== false;
   renderer.setSize(w, h); canvas.style.imageRendering = 'auto';
   game.camera.aspect = w / h; game.camera.updateProjectionMatrix(); game.ui?.resize?.(w, h);
 }
-game.applySettings = () => { renderer.shadowMap.enabled = game.settings.shadows; game.scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; }); resize(); game.events.emit('settings', game.settings); };
+game.applySettings = () => { quality.pick(); if (renderer.shadowMap.enabled !== game.settings.shadows) { renderer.shadowMap.enabled = game.settings.shadows; game.scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; }); } resize(); game.events.emit('settings', game.settings); };
 addEventListener('resize', resize);
 
 function clearStage() { game.world?.dispose(); game.world = null; game.actors?.clearStage(); game.combat?.clearStage(); }
@@ -109,13 +110,13 @@ function tick(raw) {
       while (dt > 0 && game.state === 'playing' && !game.modalOpen && game.world) { const s = Math.min(dt, 1 / 30); step(s); dt -= s; }
       if (game.actors.cinema.dying) game.actors.cinema.deathStep(raw, game.time - t0);
     }
-    if (game.world) { game.actors.updateCamera(raw); game.ui.update(raw); postState(raw); game.post.render(game.scene, game.camera, game.run?.stage?.biome ?? 0); }
+    if (game.world) { if (game.state === 'playing' && !game.modalOpen && !document.hidden) quality.watch(raw); game.actors.updateCamera(raw); game.ui.update(raw); postState(raw); game.post.render(game.scene, game.camera, game.run?.stage?.biome ?? 0); }
   } else { game.ui.update(raw); game.ui.renderMenu(renderer, raw); }
 }
 game.tick = tick; // tests can fast-forward: for(i<600) __game.tick(1/30)
 
 game.art = createArt(game); game.actors = createActors(game); game.combat = createCombat(game); game.ui = createUI(game);
-resize(); 
+if (Q.get('gfx')) game.settings.quality = Q.get('gfx'); quality.pick(); resize();
 if (Q.has('autostart')) game.startRun({ charId: Q.get('autostart') || 'grubb', stage: +(Q.get('stage') || 0), tier: +(Q.get('tier') || 1), seed: +(Q.get('seed') || 1234), film: Q.has('film'), again: Q.get('film') === 'short' }); else game.ui.showMenu();
 document.getElementById('boot')?.remove();
 requestAnimationFrame(frame);

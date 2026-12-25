@@ -56,7 +56,7 @@ export function createMenus(U) {
     render(); page('codex', 'Bestiary', h('div.book.paper.spread', h('div.cx', h('div', { style: 'display:flex;flex-direction:column;min-height:0' }, tabs, g), d)));
   }
 
-  function settings() { let sure = 0; page('settings', 'Settings', h('div.book.fit.paper', h('div.in.scroll', settingsForm(U)), h('div.foot', h('span', 'Painted look off, or Resolution at Cheap, helps slow machines.'), btn('Burn the save', { cls: 'sm red', snd: 'error', onclick: (e) => { if (!sure++) { setText(e.currentTarget.querySelector('span'), 'Really? All of it?'); return; } U.save.reset(); U.toast('Burnt. Nobody will remember you.'); main(); } })))); }
+  function settings() { let sure = 0; page('settings', 'Settings', h('div.book.fit.paper', h('div.in.scroll', settingsForm(U)), h('div.foot', h('span', 'Auto turns itself down if the game runs slowly.'), btn('Burn the save', { cls: 'sm red', snd: 'error', onclick: (e) => { if (!sure++) { setText(e.currentTarget.querySelector('span'), 'Really? All of it?'); return; } U.save.reset(); U.toast('Burnt. Nobody will remember you.'); main(); } })))); }
 
   function how() {
     const K = (ks, t) => h('div.kr', h('span.ks', ks.map(k => k === 'mouse' ? icon('mouse') : h('span.key', k))), t);

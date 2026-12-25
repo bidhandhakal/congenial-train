@@ -5,7 +5,8 @@ import { BIOMES } from './biomes.js';
 import { Terrain, W, EXT, CELL, CELLS, INV, EDGE } from './terrain.js';
 import { Colliders } from './colliders.js';
 import { propMaterial, terrainMaterial, terrainArray } from './materials.js';
-import { Props } from './props.js';
+import { Props, tuft, pebble } from './props.js';
+import { Meadow } from './meadow.js';
 import { Topple } from './topple.js';
 import { SITES, bridge, palette } from './structures.js';
 import { Sky } from './sky.js';
@@ -58,6 +59,7 @@ export function createWorld(game, { biome = 0, seed = 1, stageIndex = 0 } = {}) 
   const tex = terrainArray(B), tm = terrainMaterial(tex, B, U); root.add(T.build(tm)); const sky = new Sky(game, B, biome, U, root, biome === 2 ? named('spire') : null); sky.liquid(T.liquidGeo(), B, biome, U, root);
   const keep = (x, z, r, solid) => { for (const o of reserved) if ((o.x - x) ** 2 + (o.z - z) ** 2 < (o.r + r) ** 2) return false; for (const p of placed) { const d = Math.hypot(p.x - x, p.z - z); if (d < p.r * (solid ? 1.05 : 0.9) + (solid ? r : 0)) { if (solid || !col.free(x, z, r) || p.bridge) return false; } } return true; };
   const props = new Props(T, col, biome, rng, U, root, keep, [...placed, ...spots.charge, ...spots.merchant]);
+  const meadow = new Meadow(game, T, B, biome, U, root, keep, [biome === 1 ? tuft('#d8d8d8', '#ffffff', 4, 0.26, 0.03) : tuft('#c4c4c4', '#ffffff', 5, 0.24, 0.05), pebble()]);
   const beacons = new Beacons(U, 220), rings = new Rings(U, 96), w = { liquidLevel: L, half: 110, biome, spawn: new THREE.Vector3(0, T.at(0, 0), 0), arena: { x: A.x, z: A.z, r: A.r, y: A.y }, minimap: null, interactables: [], nearest: null, stageIndex, terrainH: (x, z) => T.at(x, z) };
   const inter = new Interactables(game, w, biome, batch, beacons, rings, spots, U, root); w.interactables = inter.list; const haz = new Hazards(game, T, biome, stageIndex, batch, beacons, rings, hz); w.hazardAt = (x, z) => haz.at(x, z); w.hazards = haz.list;  let shared; for (const h of props.halos) { h.id = beacons.add(1, h.x, h.y, h.z, h.r, 0, h.c, 0.55); shared = rings.add((x, z) => T.at(x, z), h.x, h.z, h.g, h.c, 1, 0.05, 14, 3, shared); } batch.build(root); rings.build(root); root.add(beacons.mesh); col.bake(); col.list.forEach((c, i) => { c.i = i; }); const topple = new Topple(game, T, col, props, beacons); inter.col = col; inter.gateC = gateC.map(c => { const i = col.list.indexOf(c); return [i, col.TOP[i], col.BOT[i]]; }); inter.start(); w.minimap = drawMinimap(T, col, B, 110); game.scene.add(root);
   // ---- queries
@@ -79,9 +81,9 @@ export function createWorld(game, { biome = 0, seed = 1, stageIndex = 0 } = {}) 
   w.interact = () => inter.interact(); w.reachable = (x, z) => T.reach(x, z); w.liquidLevel = L;
   const sz = new THREE.Vector2(), eu = new THREE.Euler();
   const poseAnims = (t) => { for (const a of anims) { eu.set(0, a.yaw + (a.axis === 'y' ? t * a.speed : 0), a.axis === 'z' ? (a.swing ? Math.sin(t * 1.1 + a.at.x) * a.swing : t * a.speed) : 0, 'YXZ'); m4.compose(tmpP.set(a.at.x, a.at.y + (a.bob ? Math.sin(t * 1.3) * a.bob : 0), a.at.z), q.setFromEuler(eu), ONE); batch.set(a.id, m4); } };
-  w.update = (dt) => { if (w.disposed) return; const pl = game.actors.player, P = pl.pos; U.uT.value += dt; U.uPl.value.copy(P); poseAnims(U.uT.value); topple.update(dt); props.update(P.x, P.z); sky.update(P); game.renderer.getDrawingBufferSize(sz); sky.pm.uniforms.uH.value = sz.y;
+  w.update = (dt) => { if (w.disposed) return; const pl = game.actors.player, P = pl.pos; U.uT.value += dt; U.uPl.value.copy(P); poseAnims(U.uT.value); topple.update(dt); props.update(P.x, P.z); meadow.update(P.x, P.z); sky.update(P); game.renderer.getDrawingBufferSize(sz); sky.pm.uniforms.uH.value = sz.y;
     haz.update(dt); if (w.disposed) return;
     inter.update(dt); };
-  w.dispose = () => { if (w.disposed) return; w.disposed = true; w.nearest = null; inter.dispose(); game.scene.remove(root); for (const c of T.chunks) c.geometry.dispose(); tm.dispose(); tex.dispose(); batch.dispose(); beacons.dispose(); rings.dispose(); props.dispose(); sky.dispose(); };
-  const p0 = game.actors?.player?.pos; w.update.call && (U.uPl.value.copy(w.spawn), poseAnims(0), props.update(0, 0), sky.update(w.spawn)); w.loadMs = performance.now() - t0; w.debug = { topple, uPl: U.uPl.value, T, col, props, batch, sky, inter, haz, covers, spots, placed, root }; return w;
+  w.dispose = () => { if (w.disposed) return; w.disposed = true; w.nearest = null; inter.dispose(); game.scene.remove(root); for (const c of T.chunks) c.geometry.dispose(); tm.dispose(); tex.dispose(); batch.dispose(); beacons.dispose(); rings.dispose(); props.dispose(); meadow.dispose(); sky.dispose(); };
+  const p0 = game.actors?.player?.pos; w.update.call && (U.uPl.value.copy(w.spawn), poseAnims(0), props.update(0, 0), meadow.update(0, 0), sky.update(w.spawn)); w.loadMs = performance.now() - t0; w.debug = { topple, meadow, uPl: U.uPl.value, T, col, props, batch, sky, inter, haz, covers, spots, placed, root }; return w;
 }

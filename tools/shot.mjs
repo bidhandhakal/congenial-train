@@ -15,7 +15,7 @@ try {
   const send = (method, params = {}) => new Promise(r => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
   const ev = async (x) => { const r = await send('Runtime.evaluate', { expression: x, awaitPromise: true, returnByValue: true, replMode: true }); const e = r.result?.exceptionDetails; console.log('=>', e ? 'EVAL ERROR ' + (e.exception?.description || e.text) : JSON.stringify(r.result?.result?.value)); };
   const shot = async (o) => { const r = await send('Page.captureScreenshot', { format: 'png' }); fs.mkdirSync(path.dirname(path.resolve(o)), { recursive: true }); fs.writeFileSync(o, Buffer.from(r.result.data, 'base64')); console.log('shot', o); };
-  await send('Runtime.enable'); await send('Page.enable'); await send('Emulation.setDeviceMetricsOverride', { width: +W, height: +H, deviceScaleFactor: 1, mobile: false }); await send('Page.navigate', { url });
+  await send('Runtime.enable'); await send('Page.enable'); await send('Emulation.setDeviceMetricsOverride', { width: +W, height: +H, deviceScaleFactor: +arg('dsf', 1), mobile: false }); await send('Page.navigate', { url });
   await sleep(+arg('wait', 2500)); if (arg('eval')) await ev(arg('eval')); await sleep(+arg('wait1', 200)); await shot(a[1]);
   if (arg('then')) { await ev(arg('then')); await sleep(+arg('wait2', 800)); await shot(a[1].replace(/\.png$/, '-2.png')); }
 } catch (e) { console.error('shot failed', e); process.exitCode = 1; } clearTimeout(guard); kill(); setTimeout(() => process.exit(), 500);
