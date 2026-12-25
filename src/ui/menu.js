@@ -2,6 +2,7 @@
 import { h, setText, fmtNum, fmtTime } from './dom.js';
 import { icon, portrait, thing, rarityColor } from './icons.js';
 import { button, supportLink, charFacts, runFacts, loadout, damageReport, settingsForm, wood, roman, nameOf } from './parts.js';
+import { fsButton } from './fullscreen.js';
 import { SHOP, SHOP_RANKS, shopCost, QUESTS } from './save.js';
 import { drawLogo } from './menuscene.js';
 import { CHARACTERS, WEAPONS, TOMES, ITEMS, ENEMIES, BOSSES, RARITIES, STAGES } from '../data/ids.js';
@@ -21,7 +22,7 @@ export function createMenus(U) {
   function main() {
     const last = CHARACTERS[D().lastChar], n = meta.claimable(), rec = D().rec, b = (i, l, f, note, badge) => h('button', { type: 'button', style: { '--i': i }, onclick: () => { sfx(i ? 'page' : 'pick'); f(); }, onpointerenter: (e) => { if (e.pointerType === 'mouse') sfx('hover'); } }, h('span', l), note && h('small', note), badge ? h('span.badge', badge) : null);
     logo ||= drawLogo();
-    mount('main', h('div.screen', bank(), h('div.logo', { role: 'img', 'aria-label': 'Megaclonk' }, logo), h('div.toc.shd', b(0, 'Play', select, `${last.name}, ${last.title.toLowerCase()}`), b(1, 'Ledger', shop, 'spend silver'), b(2, 'Deeds', quests, n ? '' : `${QUESTS.filter(q => D().quests[q.id]).length} of ${QUESTS.length}`, n), b(3, 'Bestiary', () => codex(), ''), b(4, 'How to survive', how, ''), b(5, 'Settings', settings, '')), h('div.quip.shd', rec.stage ? h('div', `Furthest: ${STAGES[Math.min(2, rec.stage - 1)].name}`) : null, QUIPS[Math.random() * QUIPS.length | 0], !U.save.persistent && h('div', 'Saving is blocked here. Everything ends with this tab.')), supportLink(U)), (e) => { if (e.code === 'Enter' && !(document.activeElement?.closest?.('button,a'))) { sfx('pick'); select(); return true; } });
+    mount('main', h('div.screen', bank(), h('div.logo', { role: 'img', 'aria-label': 'Megaclonk' }, logo), h('div.toc.shd', b(0, 'Play', select, `${last.name}, ${last.title.toLowerCase()}`), b(1, 'Ledger', shop, 'spend silver'), b(2, 'Deeds', quests, n ? '' : `${QUESTS.filter(q => D().quests[q.id]).length} of ${QUESTS.length}`, n), b(3, 'Bestiary', () => codex(), ''), b(4, 'How to survive', how, ''), b(5, 'Settings', settings, '')), h('div.quip.shd', rec.stage ? h('div', `Furthest: ${STAGES[Math.min(2, rec.stage - 1)].name}`) : null, QUIPS[Math.random() * QUIPS.length | 0], !U.save.persistent && h('div', 'Saving is blocked here. Everything ends with this tab.')), h('div.corner', fsButton(U), supportLink(U))), (e) => { if (e.code === 'Enter' && !(document.activeElement?.closest?.('button,a'))) { sfx('pick'); select(); return true; } });
   }
 
   function select() {
@@ -69,7 +70,7 @@ export function createMenus(U) {
   // --- pause ---
   function showPause() {
     hidePause(); let quit = 0; const right = h('div.paper.panel'), sub = h('div.ms', 'They are holding very still.'), show = (v) => right.replaceChildren(...(v === 'set' ? [settingsForm(U, true)] : [h('div', { style: 'width:' + (U.compact ? 52 : 58) + 'rem' }, runFacts(U), loadout(U))]));
-    pause = U.modals.scrim(h('div.mt', 'Paused'), sub, h('div.cols', h('div.pb', btn('Resume', { cls: 'red', onclick: () => game.resume(), key: 'Esc' }), btn('Condition', { cls: 'bone', onclick: () => show('stats') }), btn('Settings', { cls: 'bone', onclick: () => show('set') }), btn('Give up', { cls: 'bone', onclick: (e) => { if (!quit++) { setText(e.currentTarget.querySelector('span'), 'Yes, give up'); setText(sub, 'You keep your silver. The rest stays here.'); return; } game.toMenu(); } })), right)); show('stats'); root.insertBefore(pause, U.topLayer); sfx('back');
+    pause = U.modals.scrim(h('div.mt', 'Paused'), sub, h('div.cols', h('div.pb', btn('Resume', { cls: 'red', onclick: () => game.resume(), key: 'Esc' }), btn('Condition', { cls: 'bone', onclick: () => show('stats') }), btn('Settings', { cls: 'bone', onclick: () => show('set') }), btn('Give up', { cls: 'bone', onclick: (e) => { if (!quit++) { setText(e.currentTarget.querySelector('span'), 'Yes, give up'); setText(sub, 'You keep your silver. The rest stays here.'); return; } game.toMenu(); } })), right), fsButton(U)); show('stats'); root.insertBefore(pause, U.topLayer); sfx('back');
   }
   function hidePause() { pause?.remove(); pause = null; }
 

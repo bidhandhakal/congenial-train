@@ -10,6 +10,7 @@ import { createHud } from './hud.js';
 import { createModals } from './modals.js';
 import { createMenus } from './menu.js';
 import { createMenuScene } from './menuscene.js';
+import { fsOk, toggleFullscreen } from './fullscreen.js';
 export function createUI(game) {
   const st = document.createElement('style'); st.textContent = css; document.head.append(st); const V = document.documentElement.style, orn = ornaments(); for (const [k, v] of Object.entries({ paper: url(paper(512, 512)), tornA: torn(46, 26, 0.42, 3), tornB: torn(40, 22, 0.5, 11), brush: url(brush(360, 44, 3)), brush2: url(brush(720, 30, 8)), rule: orn.rule, back: ornaments('#b9a984', '#a01a10').back })) V.setProperty('--' + k, v); const fontReady = installFont(); bindArt(game.art);
   const save = new Save(), S = game.settings; for (const k in S) { const v = save.d.settings[k]; if (typeof v === typeof S[k] && (typeof v !== 'number' || Number.isFinite(v))) S[k] = v; } S.pixelScale = [1, 1.5, 2].includes(S.pixelScale) ? S.pixelScale : S.pixelScale > 2 ? 2 : 1; if (!save.d.v2) { save.d.v2 = 1; S.pixelScale = 1; } // v1 stored 2 for its pixel look game.renderer.shadowMap.enabled = S.shadows; if (game.camera) game.camera.fov = S.fov;
@@ -31,7 +32,9 @@ export function createUI(game) {
   addEventListener('keydown', (e) => {
     if (e.ctrlKey && e.code !== 'ControlLeft' && e.code !== 'ControlRight' && /^Key/.test(e.code) && game.state !== 'playing' || e.metaKey || e.altKey) return; const inField = e.target?.tagName === 'INPUT'; let used = false;
     if (e.code === 'KeyR' && !e.repeat && !menus.ended && game.state === 'playing' && (game.run?.over && !game.run.victory || game.actors.player.dead && game.run?._killer)) { const o = game.run; e.preventDefault(); e.stopImmediatePropagation(); audio.sfx('begin'); game.startRun({ charId: o.charId, tier: o.tier }); return; } // straight back in, no waiting for the last page
-    if (menus.paused || menus.ended || menus.open) { if (!e.repeat && !(inField && e.code !== 'Escape')) used = menus.key(e); if (!used && !inField && /^(Space|Tab|Arrow)/.test(e.code) && e.code !== 'Tab' && !e.target?.closest?.('button')) used = e.code === 'Space'; }
+    // F only outside of play: it sits next to D, and mid-fight it opens chests
+    if (e.code === 'KeyF' && !e.repeat && !inField && !e.ctrlKey && fsOk() && !U.modals.count() && (menus.paused || menus.ended || menus.open)) { audio.sfx('click'); toggleFullscreen(); used = true; }
+    else if (menus.paused || menus.ended || menus.open) { if (!e.repeat && !(inField && e.code !== 'Escape')) used = menus.key(e); if (!used && !inField && /^(Space|Tab|Arrow)/.test(e.code) && e.code !== 'Tab' && !e.target?.closest?.('button')) used = e.code === 'Space'; }
     else if (U.modals.count()) { used = e.repeat ? /^(Digit|Key|Space|Enter|Tab|Escape)/.test(e.code) : U.modals.top.key?.(e); if (e.code === 'Tab') used = true; }
     else if (game.state === 'playing' && e.code === 'Tab') { if (!e.repeat) hud.tab(true); used = true; }
     if (used) { e.preventDefault(); e.stopImmediatePropagation(); }
