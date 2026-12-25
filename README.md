@@ -79,6 +79,8 @@ It is a static site, so any static host works. Use these settings:
 - **Build command:** `node tools/build.mjs --real=all --min --out=public/index.html`
 - **Output folder:** `public`
 
+Builds that go into `public` include a Cloudflare Web Analytics tag for the official site. If you host your own copy, remove or replace it in `tools/build.mjs`. The offline file has no analytics.
+
 ## Support
 
 If it killed you and you enjoyed it: **[Support Megaclonk](https://buymemomo.com/hibidhaan)**
