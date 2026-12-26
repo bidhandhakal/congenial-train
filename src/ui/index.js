@@ -3,6 +3,7 @@ import css from './style.css';
 import { h, isTouch } from './dom.js';
 import { installFont } from './font.js';
 import { bindArt, pumpPortraits } from './icons.js';
+import { bindDemos, demo, DEMOS } from './demos.js';
 import { ornaments, paper, torn, brush, url } from './engrave.js';
 import { Save, createMeta } from './save.js';
 import { createAudio } from './audio.js';
@@ -12,12 +13,12 @@ import { createMenus } from './menu.js';
 import { createMenuScene } from './menuscene.js';
 import { fsOk, toggleFullscreen } from './fullscreen.js';
 export function createUI(game) {
-  const st = document.createElement('style'); st.textContent = css; document.head.append(st); const V = document.documentElement.style, orn = ornaments(); for (const [k, v] of Object.entries({ paper: url(paper(512, 512)), tornA: torn(46, 26, 0.42, 3), tornB: torn(40, 22, 0.5, 11), brush: url(brush(360, 44, 3)), brush2: url(brush(720, 30, 8)), rule: orn.rule, back: ornaments('#b9a984', '#a01a10').back })) V.setProperty('--' + k, v); const fontReady = installFont(); bindArt(game.art);
+  const st = document.createElement('style'); st.textContent = css; document.head.append(st); const V = document.documentElement.style, orn = ornaments(); for (const [k, v] of Object.entries({ paper: url(paper(512, 512)), tornA: torn(46, 26, 0.42, 3), tornB: torn(40, 22, 0.5, 11), brush: url(brush(360, 44, 3)), brush2: url(brush(720, 30, 8)), rule: orn.rule, back: ornaments('#b9a984', '#a01a10').back })) V.setProperty('--' + k, v); const fontReady = installFont(); bindArt(game.art); bindDemos(game.art);
   const save = new Save(), S = game.settings; for (const k in S) { const v = save.d.settings[k]; if (typeof v === typeof S[k] && (typeof v !== 'number' || Number.isFinite(v))) S[k] = v; }
   if (!['auto', 'low', 'medium', 'high', 'ultra'].includes(S.quality)) S.quality = 'auto'; if ('paint' in save.d.settings && save.d.settings.pixelScale > 1 && !save.d.settings.quality) S.quality = 'low'; // the old "Cheap" resolution
   game.renderer.shadowMap.enabled = S.shadows; if (game.camera) game.camera.fov = S.fov;
   const audio = createAudio(game), root = h('div#mc'), touch = isTouch(); if (touch) root.classList.add('touch'); document.body.append(root);
-  const U = { game, root, save, audio, sfx: (n, o) => { if (n) audio.sfx(n, o); }, touch, compact: false, u: 1, toast: null, TIERS: [['Hard', 'The game as written. It was written by someone unwell.'], ['Brutal', 'Elites carry one more curse. Volleys run longer. Bosses open with their second act.'], ['Unfair', 'Elites hunt in pairs, the dead explode, your slides come back slower, and bosses never calm down.']] }; U.meta = createMeta(game, save); U.topLayer = h('div'); root.append(U.topLayer);
+  const U = { game, root, save, audio, sfx: (n, o) => { if (n) audio.sfx(n, o); }, touch, compact: false, u: 1, toast: null, TIERS: [['Hard', 'The game as written. It was written by someone unwell.'], ['Brutal', 'Elites carry one more curse. Volleys run longer. Bosses open with their second act.'], ['Unfair', 'Elites hunt in pairs, the dead explode, your slides come back slower, and bosses never calm down.']] }; U.demo = demo; U.demos = DEMOS; U.meta = createMeta(game, save); U.topLayer = h('div'); root.append(U.topLayer);
   U.modals = createModals(U); const hud = createHud(U); U.toast = hud.toast; root.prepend(hud.el); U.topLayer.append(hud.toasts, h('div.rotate.cut', 'Turn your phone sideways. The book does not open the other way.'));
   U.scene3d = createMenuScene(U); const menus = createMenus(U);
   U.meta.onQuest = (q) => { hud.toast(`Deed done: ${q.name}`, '#a8833a'); audio.sfx('quest'); };

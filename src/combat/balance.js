@@ -18,7 +18,7 @@ export const WEAPON_BASE = {
   croissant: { base: { damage: 15, rate: 1, count: 1, size: 0.65, speed: 16, dur: 0.75, kb: 3, crit: 0.05 }, up: [D(3.5), A(0.08), C(1, 3), Z(0.09), V(1.6), T(0.08, 2.5, 'Flight Time'), X()] },
   axe: { base: { damage: 11, rate: 1, count: 3, size: 2.7, speed: 3.1, dur: 6, kb: 6, crit: 0.05 }, up: [D(5), C(1, 3.6, 'Axes'), Z(0.24, 2.5, 'Orbit'), V(0.45, 5), T(0.8, 2.5), X()] },
   bees: { base: { damage: 10, rate: 0.6, count: 3, size: 0.34, speed: 11, dur: 5, pierce: 3, kb: 1, crit: 0.05 }, up: [D(2.1), A(0.055), C(1, 4, 'Bees'), V(1, 2), T(0.6, 3), P(1, 3, 'Stings'), X()] },
-  mines: { base: { damage: 25, rate: 0.7, count: 1, size: 2.9, dur: 14, kb: 13, crit: 0.05 }, up: [D(5.2), A(0.05), C(1, 1.9, 'Cushions'), Z(0.17, 5, 'Blast Radius'), K(2, 3), X()] },
+  mines: { base: { damage: 25, rate: 0.7, count: 1, size: 2.9, dur: 14, kb: 13, crit: 0.05 }, up: [D(5.2), A(0.05), C(1, 1.9, 'Charges'), Z(0.17, 5, 'Blast Radius'), K(2, 3), X()] },
   flamewalk: { base: { damage: 8.5, rate: 2.6, size: 1.3, dur: 3, kb: 0, crit: 0.02, count: 0 }, up: [D(3.8), A(0.24), Z(0.17, 5, 'Patch Size'), T(0.45, 5), X()] },
   railgun: { base: { damage: 44, rate: 0.42, count: 1, size: 0.75, dur: 34, kb: 9, crit: 0.1 }, up: [D(12), A(0.032), C(1, 2.2, 'Beams'), Z(0.09, 4, 'Width'), K(1.5), X(0.06, 4)] },
   blackhole: { base: { damage: 3.6, rate: 0.22, count: 1, size: 4.6, speed: 12, dur: 2.6, kb: 8, crit: 0.03 }, up: [D(1), A(0.012), C(1, 0.55, 'Voids'), Z(0.19, 5, 'Radius'), T(0.22, 4), X()] },

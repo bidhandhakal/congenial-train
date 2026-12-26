@@ -4,6 +4,7 @@ import { buildCharacter } from './character.js';
 import { buildBoss } from './bosses.js';
 import { buildEnemyBatch, ENEMY_BUILDERS } from './enemies.js';
 import { buildWeapon, pickup } from './models.js';
+import { CHARACTERS } from '../data/ids.js';
 // Shot at 2x in low-key light, painted and inked like the game itself, then scaled down on a canvas.
 const S = 384, OUT = 192, cache = new Map(); let scene, cam, rt, rp, ro, buf, cv, cx, cs, sx, holder, quad, qs, qc, mP, mI;
 const VS = 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }';
@@ -28,13 +29,14 @@ function setup() {
   quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mP); quad.frustumCulled = false; qs = new THREE.Scene(); qs.add(quad); qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   buf = new Uint8Array(S * S * 4); cs = document.createElement('canvas'); cs.width = cs.height = S; sx = cs.getContext('2d'); cv = document.createElement('canvas'); cv.width = cv.height = OUT; cx = cv.getContext('2d'); cx.imageSmoothingQuality = 'high';
 }
-const FRAME = { // [yaw, pitch, look y (fraction of height), visible size (fraction)] for busts
+const FRAME = { figure: [0.62, 0.12], // [yaw, pitch, look y (fraction of height), visible size (fraction)] for busts
   character: [0.42, 0.1], boss: [0.45, 0.02], enemy: [0.5, 0.14], weapon: [0.55, 0.1], pickup: [0.45, 0.2] };
 const HEAD = { grubb: [1.2, 1.6], cappo: [1.18, 1.45], toasty: [1.0, 1.35], wizzo: [1.08, 1.68], jangles: [1.42, 1.15], chonk: [1.2, 1.25], shrimpu: [1.13, 1.3], quack: [1.1, 1.3], gertrude: [0.98, 1.15], sirloin: [1.14, 1.5] };
 const BOSSF = { stumpking: [4.75, 5.2], pharaoh: [5.1, 4.8], unbonkable: [6.6, 6.0] };
 function render(renderer, kind, id) {
   if (!scene) setup(); let obj, dispose, look = new THREE.Vector3(), size = 1; const [yaw, pitch] = FRAME[kind] || FRAME.weapon;
-  if (kind === 'character') { const c = buildCharacter(id); for (let i = 0; i < 40; i++) c.update(1 / 30, { speed: 0, grounded: true, pose: 'portrait' }); obj = c.group; const h = HEAD[id] || [1.1, 1.3]; look.set(0, h[0], 0); size = h[1]; dispose = () => c.dispose(); }
+  if (kind === 'figure') { const c = buildCharacter(id), w = CHARACTERS[id]?.weapon; if (w && c.hand) c.hand.add(buildWeapon(w)); for (let i = 0; i < 20; i++) c.update(1 / 30, { speed: 0, grounded: true }); obj = c.group; look.set(0, 1.1, 0); size = 2.7; dispose = () => c.dispose(); } // head to toe, for the pictures on the cards
+  else if (kind === 'character') { const c = buildCharacter(id); for (let i = 0; i < 40; i++) c.update(1 / 30, { speed: 0, grounded: true, pose: 'portrait' }); obj = c.group; const h = HEAD[id] || [1.1, 1.3]; look.set(0, h[0], 0); size = h[1]; dispose = () => c.dispose(); }
   else if (kind === 'boss') { const b = buildBoss(id); for (let i = 0; i < 50; i++) b.update(1 / 30, { speed: 0, phase: 0 }); obj = b.group; const h = BOSSF[id] || [4, 5]; look.set(0, h[0], 0); size = h[1]; dispose = () => b.dispose(); }
   else if (kind === 'enemy') { if (!ENEMY_BUILDERS[id]) return ''; const b = buildEnemyBatch(id, 1); b.set(0, 0, 0, 0, 0, 1, 0.12, 0, 0); b.commit(1); obj = b.object; const g = obj.geometry; g.computeBoundingBox(); const bb = g.boundingBox, hov = ENEMY_BUILDERS[id].hover?.[0] || 0, sz = bb.getSize(new THREE.Vector3()); bb.getCenter(look); look.y += hov; size = Math.max(sz.y, sz.x * 0.86, sz.z * 0.7) * 1.12; dispose = () => b.dispose(); }
   else { let g; if (kind === 'pickup') { const p = pickup(id); obj = new THREE.Mesh(p.geometry, p.material); g = p.geometry; } else { obj = buildWeapon(id); g = obj.children[0].geometry; obj.rotation.z = ['bat', 'sword', 'katana', 'axe', 'firestaff', 'bone', 'lightning'].includes(id) ? -0.75 : 0; } g.computeBoundingSphere(); look.copy(g.boundingSphere.center).applyEuler(obj.rotation); size = g.boundingSphere.radius * (['bat', 'sword', 'katana', 'axe', 'firestaff', 'bone', 'lightning'].includes(id) ? 1.78 : 2.08); }
